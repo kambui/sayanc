@@ -69,34 +69,6 @@ html {
 }
 
 /* Only replace the native pointer once the custom image is ready and in use. */
-.custom-cursor {
-  display: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 75px;
-  height: 75px;
-  /* Align the arrow tip inside the GIF's transparent canvas with the click point. */
-  margin-left: -28px;
-  margin-top: -23px;
-  pointer-events: none;
-  z-index: 2147483647;
-  background: url('../images/sayan-c-cursor.gif?ver=1.2.3') center / contain no-repeat;
-}
-
-@media (any-hover: hover) and (any-pointer: fine) {
-  html.custom-cursor-active,
-  html.custom-cursor-active *,
-  html.custom-cursor-active *::before,
-  html.custom-cursor-active *::after {
-    cursor: none !important;
-  }
-
-  .custom-cursor-active .custom-cursor {
-    display: block;
-  }
-}
-
 .site-title {
   font-size: 1.5rem;
   font-weight: 700;
@@ -601,8 +573,8 @@ html { scroll-behavior: smooth; }
   50% { transform: translateY(-2.5%); }
 }
 @keyframes meditation-shadow-breathe {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.1); }
+  0%, 100% { transform: scale(1.25); }
+  50% { transform: scale(1.08); }
 }
 @media (prefers-reduced-motion: reduce) {
   .meditation-character, .meditation-shadow { animation: none; }
@@ -610,4 +582,24 @@ html { scroll-behavior: smooth; }
 
 @media (max-width: 991.98px) {
   .meditation-scene { width: 80%; max-width: 420px; }
+}
+
+/* Portrait leads the homepage; the original layered animation accompanies About Me. */
+.hero-portrait { width: min(76%, 400px); aspect-ratio: 1; margin: 20px auto; border-radius: 50%; overflow: hidden; }
+.hero-portrait img { width: 100%; height: 100%; object-fit: cover; }
+.about-meditation { width: 100%; max-width: 440px; }
+#header-nav .nav-link[aria-current="page"] { text-decoration: underline; text-decoration-color: #F6E05E; text-decoration-thickness: 4px; text-underline-offset: 8px; }
+
+/* The clip stays fixed while the two aligned image layers move independently. */
+.hero-portrait { position: relative; }
+.hero-portrait .portrait-layer { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero-portrait.layers-ready .portrait-layer { opacity: 1; transition: transform 220ms ease-out; }
+  .hero-portrait.layers-ready .portrait-original { opacity: 0; }
+  .hero-portrait .portrait-background {
+    transform: translate3d(var(--background-x, 0px), var(--background-y, 0px), 0) scale(1.12);
+  }
+  .hero-portrait .portrait-subject {
+    transform: translate3d(var(--subject-x, 0px), var(--subject-y, 0px), 0) scale(1.025);
+  }
 }
