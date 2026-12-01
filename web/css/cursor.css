@@ -1,0 +1,28 @@
+.custom-cursor {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 75px;
+  height: 75px;
+  /* Align the arrow tip inside the GIF's transparent canvas with the click point. */
+  margin-left: -28px;
+  margin-top: -23px;
+  pointer-events: none;
+  z-index: 2147483647;
+  background: url('../images/sayan-c-cursor.gif?ver=1.2.3') center / contain no-repeat;
+}
+
+@media (any-hover: hover) and (any-pointer: fine) {
+  html.custom-cursor-active,
+  html.custom-cursor-active *,
+  html.custom-cursor-active *::before,
+  html.custom-cursor-active *::after {
+    cursor: none !important;
+  }
+
+  .custom-cursor-active .custom-cursor {
+    display: block;
+  }
+}
+
