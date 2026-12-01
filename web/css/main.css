@@ -589,3 +589,11 @@ html { scroll-behavior: smooth; }
 .hero-portrait img { width: 100%; height: 100%; object-fit: cover; }
 .about-meditation { width: 100%; max-width: 440px; }
 #header-nav .nav-link[aria-current="page"] { text-decoration: underline; text-decoration-color: #F6E05E; text-decoration-thickness: 4px; text-underline-offset: 8px; }
+
+/* Only the photograph moves; the circular clipping frame stays stationary. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero-portrait img {
+    transform: translate3d(var(--portrait-x, 0px), var(--portrait-y, 0px), 0) scale(1.08);
+    transition: transform 220ms ease-out;
+  }
+}
