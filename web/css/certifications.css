@@ -2,3 +2,6 @@
 
 .intro { padding-bottom: 28px; }
 .avatar { object-fit: cover; }
+
+.credential-link > .credential-icon { display: grid; place-items: center; flex: 0 0 28px; }
+.credential-icon img { display: block; width: 18px; height: 18px; object-fit: contain; }
