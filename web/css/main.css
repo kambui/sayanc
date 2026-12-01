@@ -590,10 +590,16 @@ html { scroll-behavior: smooth; }
 .about-meditation { width: 100%; max-width: 440px; }
 #header-nav .nav-link[aria-current="page"] { text-decoration: underline; text-decoration-color: #F6E05E; text-decoration-thickness: 4px; text-underline-offset: 8px; }
 
-/* Only the photograph moves; the circular clipping frame stays stationary. */
+/* The clip stays fixed while the two aligned image layers move independently. */
+.hero-portrait { position: relative; }
+.hero-portrait .portrait-layer { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .hero-portrait img {
-    transform: translate3d(var(--portrait-x, 0px), var(--portrait-y, 0px), 0) scale(1.08);
-    transition: transform 220ms ease-out;
+  .hero-portrait.layers-ready .portrait-layer { opacity: 1; transition: transform 220ms ease-out; }
+  .hero-portrait.layers-ready .portrait-original { opacity: 0; }
+  .hero-portrait .portrait-background {
+    transform: translate3d(var(--background-x, 0px), var(--background-y, 0px), 0) scale(1.12);
+  }
+  .hero-portrait .portrait-subject {
+    transform: translate3d(var(--subject-x, 0px), var(--subject-y, 0px), 0) scale(1.025);
   }
 }
