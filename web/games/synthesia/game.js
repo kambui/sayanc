@@ -1,0 +1,146 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const stage = $('stage'), player = $('player'), overlay = $('overlay');
+const W = 818, FLOOR = 432, PX = 105, SIZE = 64;
+let state = 'menu', elapsed = 0, score = 0, y = FLOOR - SIZE, vy = 0, deathTime = 0;
+let objects = [], spawnIn = 1.4, last = 0, music = true, analyser, micStream, audioContext, micSource, samples, voiceArmed = true, micPending = false, spriteFrame = 0, voiceCooldown = 0;
+const runSheet = 'assets/run_cycle_row_2-sheet.png', deathSheet = 'assets/sequence_7-sheet.png';
+// Preload both sheets so the first death never flashes an unloaded image.
+for (const src of [runSheet, deathSheet]) { const image = document.createElement('img'); image.src = src; }
+function animateSprite(index, count) { spriteFrame = index; player.style.backgroundPosition = `${index / (count - 1) * 100}% 0`; }
+function position(el, x, top, width, height) {
+  el.style.left = `${x / W * 100}%`; el.style.top = `${top / 497 * 100}%`;
+  el.style.width = `${width / W * 100}%`; el.style.height = `${height / 497 * 100}%`;
+}
+function jump() { if (state === 'playing' && y >= FLOOR - SIZE - .5 && vy === 0) { vy = -660; return true; } return false; }
+function resumeMic() {
+  if (audioContext && audioContext.state !== 'running' && audioContext.state !== 'closed')
+    audioContext.resume().catch(() => { $('micStatus').textContent = 'Tap the microphone to reconnect.'; });
+}
+function syncAudio() {
+  if (music && state === 'playing') $('audio').play().catch(() => { music = false; $('music').setAttribute('aria-pressed','false'); });
+  else $('audio').pause();
+}
+function start() {
+  objects.forEach(o => o.el.remove()); objects = []; elapsed = 0; score = 0;
+  y = FLOOR - SIZE; vy = 0; spawnIn = 1.4; state = 'playing'; voiceArmed = true; voiceCooldown = 0; resumeMic();
+  overlay.hidden = true; $('hud').hidden = false; deathTime = 0;
+  player.style.backgroundImage = `url('${runSheet}')`; player.style.backgroundSize = '800% 100%'; animateSprite(0,8);
+  $('score').textContent = 'Score : 0'; $('audio').currentTime = 0;
+  syncAudio(); stage.focus();
+}
+function showScreen(next, asset, button, title = '') {
+  state = next; overlay.style.background = asset ? `#000 url('assets/${asset}') center / 100% 100%` : '#0008';
+  overlay.setAttribute('data-screen', next); $('quit').hidden = next !== 'menu';
+  $('title').textContent = title; $('start').textContent = button; overlay.hidden = false;
+}
+function finish(won) {
+  if (won) showScreen('over', null, 'NEW GAME', 'GAME OVER');
+  else { state = 'dying'; deathTime = 0; player.style.backgroundImage = `url('${deathSheet}')`; player.style.backgroundSize = '1000% 100%'; animateSprite(0,10); }
+  syncAudio();
+}
+function pause() {
+  if (state === 'playing') showScreen('paused', null, 'CONTINUE');
+  else if (state === 'paused') { state = 'playing'; overlay.hidden = true; resumeMic(); }
+  syncAudio();
+}
+function add(kind, x, top, width, height, asset) {
+  const el = document.createElement('img'); el.src = `assets/${asset}`; el.alt = ''; el.className = 'sprite'; stage.appendChild(el);
+  // Anchor visible pixels, including the transparent bottom row of the tall spike.
+  const bottomPadding = asset === 'obstacle--1.png' ? height / 46 : 0;
+  const o = {kind, x, y: top + (kind === 'spike' ? bottomPadding + 2 : 0), w: width, h: height, el, asset}; objects.push(o); position(el,x,o.y,width,height);
+}
+function spawn() {
+  const tall = Math.random() > .5, h = tall ? 60 : 43, w = tall ? 30 : 42;
+  add('spike', W + 30, FLOOR-h, w,h,tall ? 'obstacle--1.png' : 'obstacle--2.png');
+  add('note', W + 35, FLOOR-155, 32,35,'sprite point.png');
+}
+function overlap(a,b) { return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
+function update(dt) {
+  elapsed += dt; const speed = 235 + Math.min(elapsed,60)*1.5;
+  vy += 1650*dt; y = Math.min(FLOOR-SIZE,y+vy*dt); if (y === FLOOR-SIZE) vy = 0;
+  spawnIn -= dt; if (spawnIn <= 0) { spawn(); spawnIn = 1.45 + Math.random()*.65; }
+  const body = {x:PX+19,y:y+26,w:27,h:38};
+  for (const o of objects) {
+    o.x -= speed*dt; position(o.el,o.x,o.y,o.w,o.h);
+    const inset = o.asset === 'obstacle--1.png' ? o.h * 24/46 : o.h * 3/33;
+    const hit = o.kind === 'spike' ? {x:o.x+6,y:o.y+inset,w:o.w-12,h:o.h-inset} : o;
+    if (overlap(body,hit)) {
+      if (o.kind === 'spike') { finish(false); break; }
+      score++; $('score').textContent = `Score : ${score}`; o.x = -100; o.el.remove();
+    }
+  }
+  objects = objects.filter(o => { if(o.x+o.w<0){o.el.remove();return false;} return true; });
+  $('ground').style.transform = `translateX(-${(elapsed*speed%W)/W*50}%)`;
+  if (elapsed >= 60 && state === 'playing') finish(true);
+}
+function frame(now) {
+  const dt = Math.min((now-last)/1000 || 0, .033); last = now;
+  voiceCooldown = Math.max(0, voiceCooldown - dt);
+  if (analyser) {
+    analyser.getFloatTimeDomainData(samples); let sum = 0; for (const s of samples) sum += s*s;
+    const level = Math.sqrt(sum/samples.length), threshold = Number($('sensitivity').value)/100;
+    $('meter').value = level;
+    if(level < threshold*.65) voiceArmed = true;
+    // Never consume a voice trigger in midair. Sustained sound can jump again on landing.
+    if(level > threshold && voiceCooldown === 0 && (voiceArmed || y >= FLOOR-SIZE-.5) && jump()) { voiceArmed = false; voiceCooldown = .3; }
+  }
+  if(state === 'playing') { update(dt); if(state === 'playing') animateSprite(Math.floor(elapsed/.09)%8,8); }
+  else if(state === 'dying') {
+    deathTime += dt; animateSprite(Math.min(9,Math.floor(deathTime/.1)),10);
+    if(deathTime >= 1.2) showScreen('over', null, 'NEW GAME', 'GAME OVER');
+  }
+  // The 32px running frames have 5–6 transparent rows below the feet.
+  const footPadding = state === 'dying' || state === 'over' ? 10 : ([2,6].includes(spriteFrame) ? 12 : 10);
+  position(player,PX,y + footPadding + 2,SIZE,SIZE); requestAnimationFrame(frame);
+}
+function stopMic() {
+  micStream?.getTracks().forEach(t => { t.onended = null; t.onmute = null; t.onunmute = null; t.stop(); }); micStream = null; analyser = null;
+  micSource?.disconnect(); micSource = null;
+  audioContext?.close().catch(() => {}); audioContext = null; $('meter').value = 0;
+  $('mic').setAttribute('aria-label','Enable microphone'); $('mic').setAttribute('aria-pressed','false'); $('micStatus').textContent = '';
+}
+$('mic').onclick = async () => {
+  if(micStream) { stopMic(); return; } if(micPending) return;
+  micPending = true; $('mic').disabled = true;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('unavailable');
+    // Start the audio context inside the click gesture, before waiting for permission.
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    await audioContext.resume();
+    micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true},video:false});
+    analyser = audioContext.createAnalyser(); analyser.fftSize = 1024; samples = new Float32Array(analyser.fftSize);
+    micSource = audioContext.createMediaStreamSource(micStream); micSource.connect(analyser);
+    for(const track of micStream.getAudioTracks()) {
+      track.onended = () => { stopMic(); $('micStatus').textContent = 'Microphone disconnected. Tap the microphone to reconnect.'; };
+      track.onmute = () => { $('micStatus').textContent = 'Microphone input interrupted.'; };
+      track.onunmute = () => { resumeMic(); $('micStatus').textContent = ''; };
+    }
+    voiceArmed = true; voiceCooldown = 0;
+    $('mic').setAttribute('aria-label','Disable microphone'); $('mic').setAttribute('aria-pressed','true'); $('micStatus').textContent = '';
+  } catch { stopMic(); $('micStatus').textContent = 'The microphone could not be started.'; }
+  finally { micPending = false; $('mic').disabled = false; }
+};
+$('start').onclick = () => {
+  if(state === 'menu') showScreen('story','story.png','CONTINUE');
+  else if(state === 'story') showScreen('controls','controls.png','START');
+  else if(state === 'paused') pause();
+  else start();
+};
+$('quit').onclick = () => { stopMic(); $('audio').pause(); window.location.href = '/'; };
+stage.addEventListener('pointerdown', e => { resumeMic(); if(!e.target.closest('button') && state === 'playing') { e.preventDefault(); jump(); } });
+$('music').onclick = () => { music = !music; $('music').setAttribute('aria-pressed',String(music)); syncAudio(); };
+document.addEventListener('keydown',e => {
+  if(e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.isContentEditable || e.target.matches('textarea,input:not([type="range"])')) return;
+  resumeMic();
+  if(e.code === 'KeyR' || e.key?.toLowerCase() === 'r') { e.preventDefault(); start(); return; }
+  if(e.target.matches('input,button')) return;
+  if(e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); jump(); }
+  if(e.code === 'KeyP' || e.code === 'Escape') pause();
+});
+// Remove button focus after mouse/touch actions so Space remains a jump control.
+document.querySelectorAll('button').forEach(b => b.addEventListener('click',e => { if(e.detail) b.blur(); }));
+document.addEventListener('pointerdown',resumeMic);
+document.addEventListener('visibilitychange', () => { if(document.hidden && state === 'playing') pause(); else if(!document.hidden) resumeMic(); });
+window.addEventListener('pagehide',stopMic);
+stage.tabIndex = -1; requestAnimationFrame(frame);
