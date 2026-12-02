@@ -57,3 +57,23 @@
 @media (prefers-reduced-motion: reduce) {
   .nav-option::after, #header-nav .nav-link::after, .header-inner nav > a::after { transition: none; }
 }
+
+/* One navigation type scale on Portfolio, Certifications and project pages. */
+body { font-family: 'Nunito Sans', sans-serif; }
+#header-nav .navbar-nav .nav-link,
+#header-nav .projects-menu,
+.header-inner nav,
+.header-links,
+.header-inner nav > a,
+.header-links > a,
+.projects-menu > summary {
+  font-family: 'Nunito Sans', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  letter-spacing: normal;
+}
+.header-inner nav, .header-links { gap: 32px; }
+.project-category { display: flex; align-items: center; gap: 12px; padding: 8px; font-weight: 700; }
+.projects-dropdown { min-width: 210px; }
+.projects-dropdown .project-entry { padding-left: 52px; font-size: 15px; font-weight: 600; }
