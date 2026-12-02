@@ -78,7 +78,7 @@
 @media(max-width:767px) {
  #about .row.mt-3,#contact .contact-copy .mt-53 > .row {
   display:grid;grid-template-columns:48px minmax(0,1fr);column-gap:6px;row-gap:5px;margin-inline:0;
-  font-size:clamp(11px,3.05vw,14px);
+  font-size:clamp(10px,3.05vw,14px);
  }
  #about .row.mt-3 > div,#contact .contact-copy .mt-53 > .row > div {width:auto;padding:0;min-width:0;}
  #about .row.mt-3 .pb-1,#contact .contact-copy .mt-53 .pb-1 {white-space:nowrap;overflow-wrap:normal;}
@@ -87,7 +87,7 @@
  #skills .bg-light {padding:12px!important;}
  #skills .bg-light > .row {--bs-gutter-x:16px;}
  #skills .bg-light > .row > div {width:50%;margin-left:0;}
- #skills .text-small {font-size:clamp(10px,2.7vw,13px);gap:4px;white-space:nowrap;}
+ #skills .text-small {font-size:clamp(9px,2.7vw,13px);gap:4px;white-space:nowrap;}
  #portfolio .container > .row {--bs-gutter-x:12px;}
  #portfolio .container > .row > div {width:50%;margin-bottom:12px!important;}
  #portfolio .portfolio-overlay {padding:8px;}
@@ -103,3 +103,5 @@
  .theme-pull-slot {display:none;}
  .opening .title-paper {margin-right:40px;}
 }
+
+@media(max-width:767px) { #experience > .container {padding-inline:0;} }
