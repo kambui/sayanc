@@ -1,0 +1,59 @@
+
+.mobile-menu-toggle,.mobile-theme-toggle { display:none; }
+@media(max-width:991px) {
+ body { overflow-x:clip; }
+ #header-nav > .container.mobile-header,.site-header .header-inner.mobile-header,.masthead.wrap.mobile-header { width:calc(100% - 32px); min-height:76px; padding:10px 0; display:flex; flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0; position:relative; }
+ #header-nav .navbar-brand,.site-header .brand,.masthead .brand { font-size:16px; gap:6px; white-space:nowrap; }
+ #header-nav .navbar-brand img,.site-header .brand img,.masthead .brand img { width:44px; height:48px; }
+ .mobile-menu-toggle { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; width:44px; height:44px; padding:9px; border:1px solid #91979d; border-radius:9px; background:transparent; color:#212529; flex-shrink:0; cursor:pointer; }
+ .mobile-menu-toggle span { display:block; width:22px; height:2px; background:currentColor; }
+ #site-mobile-menu.mobile-menu { display:none!important; flex:0 0 100%; width:100%; padding:16px 0 8px; margin:0; flex-direction:column; align-items:stretch; gap:8px; }
+ .menu-open #site-mobile-menu.mobile-menu { display:flex!important; }
+ #site-mobile-menu .navbar-nav { display:flex; flex-direction:column; margin:0!important; width:100%; gap:8px; padding:0; }
+ #site-mobile-menu > a,#site-mobile-menu .nav-link,#site-mobile-menu summary { padding:10px 12px; font-size:16px; line-height:24px; width:fit-content; }
+ #site-mobile-menu .projects-dropdown { position:static; margin:8px 0 0 12px; min-width:0; box-shadow:none; }
+ #site-mobile-menu .projects-dropdown::before { display:none; }
+ .mobile-theme-toggle { display:block; align-self:flex-start; padding:10px 12px; border:1px solid #999; border-radius:8px; background:transparent; color:inherit; font:600 14px/1.5 'Nunito Sans',sans-serif; }
+ .theme-pull,.theme-pull-slot { display:none; }
+ html[data-detective-theme="dark"] .mobile-menu-toggle { color:#fff; }
+ .hero-portrait { width:min(75%,300px); margin:16px auto 24px; }
+ .phone-numbers { white-space:normal; overflow-wrap:anywhere; }
+ #contact .contact-phone { width:85%; max-width:320px; }
+ #contact .contact-copy { margin-top:24px; }
+ .about-meditation { max-width:340px; margin-top:24px; }
+ footer.site-copyright { font-size:14px; padding:24px 16px; }
+}
+@media(max-width:650px) {
+ /* Keep paired photographs paired, with enough room to tap and enlarge. */
+ .spread { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+ .spread .print { min-width:0; padding:4px; margin:0; transform:none; }
+ .spread .photo { display:block; width:100%; }
+ .wrap { width:calc(100% - 28px); }
+ .opening { min-height:auto; padding:36px 0; }
+ .title-paper { padding:8px 0; }
+ .context { margin-top:22px; }
+ .entry { margin:36px auto; padding:0 4px 20px; }
+ .entry h2,.closing h2 { font-size:26px; }
+ .paper-note { margin:36px 4px; padding:24px 20px; }
+ .paper-note p,.interlude { font-size:19px; line-height:1.65; }
+ .textured-gallery { padding-block:32px; }
+ .shell { padding-inline:16px; }
+ .intro { padding-top:28px; }
+ .intro h1 { font-size:36px; }
+ .intro-copy { font-size:15px; line-height:1.7; margin-bottom:24px; }
+ .collection { padding-block:32px; }
+ .section-heading { margin-bottom:20px; }
+ .section-heading h2 { font-size:25px; }
+ .credential-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+ .credential { border-radius:10px; min-width:0; }
+ .credential-image,.merit-grid .credential-image { padding:8px; aspect-ratio:1.4; }
+ .credential-copy,.merit-grid .credential-copy { padding:12px 10px; }
+ .credential h3,.merit-grid h3 { font-size:14px; line-height:1.4; overflow-wrap:anywhere; }
+ .issuer,.credential-note { font-size:11px; line-height:1.5; }
+ .credential-note { margin-bottom:12px; }
+ .credential-link { font-size:11px; gap:6px; }
+ .credential-link > .credential-icon { width:24px;height:24px;flex-basis:24px; }
+ .recommendation-grid { grid-template-columns:1fr; gap:16px; }
+ .recommendation { padding:20px; }
+ blockquote { font-size:16px; line-height:1.7; }
+}
