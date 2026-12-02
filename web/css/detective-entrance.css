@@ -3,19 +3,10 @@
 .stage-blackout { position: absolute; inset: 0; background: #000; animation: stage-reveal 1.9s .35s ease-out both; }
 .stage-curtain {
   position: absolute; top: -2%; bottom: -3%; width: 51%;
-  background-color: #f6e05e;
-  background-image:
-    linear-gradient(180deg, #38260066 0%, transparent 9%, #fff4b21a 40%, #73500036 100%),
-    repeating-linear-gradient(90deg, #614200 0%, #b08a16 2%, #e3bc35 5%, #fff090 8%, #f6e05e 11%, #d3aa27 15%, #896409 18%, #614200 20%);
-  box-shadow: inset -12px 0 20px #48300066, 12px 0 25px #0008;
+  background: #d8b12e url('../images/detective/yellow-velvet.webp') left center / 200% 100% no-repeat;
+  box-shadow: 10px 0 30px #0005;
   transform-origin: top left;
   will-change: transform;
-}
-.stage-curtain::after {
-  content: ''; position: absolute; inset: 0;
-  background: repeating-linear-gradient(0deg, #fff2 0 1px, transparent 1px 4px);
-  opacity: .18;
-  border-bottom: 12px solid #a07c20;
 }
 .stage-curtain-left { left: 0; animation: curtain-left 2.5s .1s cubic-bezier(.42,0,.16,1) both; }
 .stage-curtain-right { right: 0; transform-origin: top right; animation: curtain-right 2.5s .1s cubic-bezier(.42,0,.16,1) both; }
@@ -35,3 +26,7 @@
 @keyframes entrance-finish { to { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .theatre-entrance { display: none; } }
 @media print { .theatre-entrance { display: none; } }
+
+.stage-curtain-right { background-position: right center; }
+.theatre-entrance, .theatre-entrance * { animation-play-state: paused; }
+.theatre-entrance.is-playing, .theatre-entrance.is-playing * { animation-play-state: running; }
