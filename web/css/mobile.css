@@ -73,3 +73,28 @@
 @media(prefers-reduced-motion:reduce) {
  .touch-preview,.touch-preview * { transition:none!important;animation:none!important; }
 }
+
+/* Compact Portfolio layout for phones only. */
+@media(max-width:767px) {
+ #about .row.mt-3,#contact .contact-copy .mt-53 > .row {
+  display:grid;grid-template-columns:48px minmax(0,1fr);column-gap:6px;row-gap:5px;margin-inline:0;
+  font-size:clamp(11px,3.05vw,14px);
+ }
+ #about .row.mt-3 > div,#contact .contact-copy .mt-53 > .row > div {width:auto;padding:0;min-width:0;}
+ #about .row.mt-3 .pb-1,#contact .contact-copy .mt-53 .pb-1 {white-space:nowrap;overflow-wrap:normal;}
+ #about .about-meditation {width:58%;max-width:230px;margin:24px auto 0;}
+ #contact .contact-phone {width:70%;max-width:250px;margin-inline:auto;}
+ #skills .bg-light {padding:12px!important;}
+ #skills .bg-light > .row {--bs-gutter-x:16px;}
+ #skills .bg-light > .row > div {width:50%;margin-left:0;}
+ #skills .text-small {font-size:clamp(10px,2.7vw,13px);gap:4px;white-space:nowrap;}
+ #portfolio .container > .row {--bs-gutter-x:12px;}
+ #portfolio .container > .row > div {width:50%;margin-bottom:12px!important;}
+ #portfolio .portfolio-overlay {padding:8px;}
+ #portfolio .portfolio-copy {font-size:clamp(8px,2.05vw,12px);line-height:1.25;}
+ #experience .expertise-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+ #experience .expertise-card {min-width:0;}
+ #experience .card-header {flex-direction:column;align-items:flex-start;gap:8px;padding:12px;}
+ #experience .card-header h3 {font-size:15px;line-height:1.3;}
+ #experience .card-body {padding:12px;font-size:13px;line-height:1.6;}
+}
