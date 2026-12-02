@@ -1,9 +1,11 @@
 (function() {
   "use strict";
 
-  window.addEventListener('load', () => {
-    on_page_load()
-  });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', on_page_load, { once: true });
+  } else {
+    on_page_load();
+  }
 
   /**
    * Function gets called when page is loaded.
@@ -92,3 +94,26 @@
 
 
 })();
+
+// Every activation restarts a bounded 1.5-second burst, including rapid clicks.
+document.querySelectorAll('.meditation-scene').forEach(function (scene) {
+  var burst = scene.querySelector('.meditation-burst');
+  if (!burst) return;
+  var animation;
+  function illuminate() {
+    if (animation) animation.cancel();
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    animation = burst.animate([
+      { opacity: 0, transform: reduced ? 'none' : 'scale(.4)', offset: 0 },
+      { opacity: 1, transform: reduced ? 'none' : 'scale(.95)', offset: .18 },
+      { opacity: .65, transform: reduced ? 'none' : 'scale(1.12)', offset: .5 },
+      { opacity: 0, transform: reduced ? 'none' : 'scale(1.35)', offset: 1 }
+    ], { duration: 1500, easing: 'ease-out' });
+  }
+  scene.addEventListener('click', illuminate);
+  scene.addEventListener('keydown', function (event) {
+    if ((event.key === 'Enter' || event.key === ' ') && !event.repeat) {
+      event.preventDefault(); illuminate();
+    }
+  });
+});

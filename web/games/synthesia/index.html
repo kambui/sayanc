@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Synthesia</title>
+<style>
+:root{color-scheme:dark;--yellow:#f6e05e;color:#f4f6f8;background:#101112;font-family:'Segoe UI',Arial,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;gap:20px}header{width:min(100%,1000px);text-align:center}header img{width:220px;max-width:45vw;display:block;margin:auto;mix-blend-mode:screen}button{font:600 16px 'Segoe UI',sans-serif;background:var(--yellow);color:#212529;border:0;border-radius:30px;padding:12px 32px;cursor:pointer}button:hover{background:#f3d83e}button:focus-visible,input:focus-visible{outline:3px solid var(--yellow);outline-offset:5px}button:disabled{opacity:.5}#stage{position:relative;width:min(1000px,100%);aspect-ratio:818/497;overflow:hidden;border:1px solid #34383c;background:#000 url('assets/base cave 2.png') center/100% 100%;touch-action:manipulation;isolation:isolate;box-shadow:0 20px 70px #0007}#ground{position:absolute;left:0;bottom:0;width:200%;height:13.08%;background:url('assets/base cave.png') repeat-x left top/50% 100%;z-index:2}.sprite{position:absolute;image-rendering:pixelated;pointer-events:none;z-index:3}#player{background-image:url('assets/run_cycle_row_2-sheet.png');background-size:800% 100%;background-repeat:no-repeat}.hud{position:absolute;top:4%;left:3%;right:3%;display:flex;justify-content:space-between;z-index:4;font:700 clamp(12px,2vw,20px) Consolas,monospace;text-shadow:0 2px 4px #000}[hidden]{display:none!important}.overlay{position:absolute;inset:0;background:#000 url('assets/background menu.png') center/100% 100%;z-index:5}#start{position:absolute;left:50%;top:70%;transform:translateX(-50%)}#title{position:absolute;top:36%;width:100%;text-align:center;margin:0;font:700 clamp(22px,5vw,48px) Consolas,monospace}#title:empty{display:none}.settings{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;color:#c3c7ca;font-size:14px}.settings input{width:130px;accent-color:var(--yellow)}#meter{width:50px;height:8px;accent-color:var(--yellow)}.settings button{padding:8px 12px;border:1px solid #484c50;background:#212529;color:#f6e05e;min-width:38px}#micStatus:empty{display:none}#micStatus{font-size:14px;text-align:center}@media(max-width:600px){body{padding:12px;gap:14px}header img{width:165px}button{font-size:12px;padding:9px 22px}.settings{gap:10px;font-size:13px}}
+/* Minimal portfolio frame; the game retains its own original button styling. */
+body{display:block;padding:0;background:#101112}
+header{width:100%;background:#292c2f;text-align:left;margin:0 0 38px}
+.topbar{max-width:1140px;margin:auto;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:flex;align-items:center;gap:15px;font-size:21px;font-weight:700;letter-spacing:-.025em;color:#f4f6f8;text-decoration:none}
+header .brand img{width:60px;height:60px;max-width:none;margin:0;mix-blend-mode:normal;object-fit:contain}
+.page-title{font-size:15px;font-weight:650;color:#f4f6f8}
+#stage{width:min(818px,calc(100% - 32px));margin:0 auto;box-shadow:none;border:0;container-type:inline-size}
+#start,#quit{position:absolute;left:50%;transform:translateX(-50%);width:clamp(135px,20%,180px);height:clamp(38px,6.076cqw,46px);padding:0;border:1px solid white;border-radius:23px;background:#0c0c0c;color:#fff;font:400 15px 'Segoe UI',sans-serif;box-shadow:none}
+#start{top:67%}#overlay[data-screen="menu"] #start{top:61%}
+#quit{top:calc(61% + clamp(38px,6.076cqw,46px) + 12px)}
+#start:hover,#quit:hover{background:#202020;border-width:2px}
+#start:focus-visible,#quit:focus-visible{outline:2px solid white;outline-offset:4px}
+.game-note{font-style:italic;max-width:818px;margin:22px auto 18px;padding:0 16px;text-align:center;font-size:16px;line-height:1.7;color:#c3c7ca}
+.settings{margin:0 auto 20px;gap:12px}.settings button{border:0;background:transparent;color:#c3c7ca;padding:5px;min-width:28px;border-radius:0}.settings button[aria-pressed="true"]{color:#f6e05e}
+#micStatus{margin:0 16px 20px;color:#c3c7ca}
+@media(max-width:600px){header{margin-bottom:24px}.topbar{padding:14px 16px;gap:12px}.brand{gap:10px;font-size:16px}header .brand img{width:42px;height:42px}.page-title{font-size:14px}.game-note{font-size:14px;margin-top:18px}}
+.settings #music { width:48px; height:48px; padding:12px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; background:#777; color:#111; }
+.settings #music[aria-pressed="true"] { background:var(--yellow); color:#111; }
+.settings #mic { min-height:44px; padding:10px 20px; border-radius:12px; background:#555; color:#fff; }
+.settings #mic[aria-pressed="true"] { background:var(--yellow); color:#111; }
+.settings #mic:hover, .settings #music:hover { filter:brightness(1.12); }
+</style></head><body>
+<header><div class="topbar"><a class="brand" href="/" aria-label="Sayan Chakrabarty portfolio"><img src="assets/portfolio-logo.png" alt=""><span>Sayan Chakrabarty</span></a><span class="page-title">Synthesia</span></div></header>
+<main id="stage" aria-label="Synthesia" tabindex="-1">
+<div class="hud" id="hud" hidden><span id="score">Score : 0</span><span id="highscore">High Score : 0</span></div>
+<div id="ground"></div><div id="player" class="sprite" role="img" aria-label="Vera"></div>
+<section id="overlay" class="overlay" data-screen="menu" aria-label="Game menu" style="background-image:url('assets/background menu 2.png')"><h2 id="title"></h2><button id="start">NEW GAME</button><button id="quit" title="Return to portfolio">QUIT</button></section>
+</main>
+<p class="game-note">Synthesia is a small indie game that I developed in two weeks during my first semester at RMIT.</p>
+<div class="settings"><label for="sensitivity">Voice threshold</label><input id="sensitivity" type="range" min="0.5" max="15" step="0.5" value="2"><meter id="meter" min="0" max=".35" value="0" aria-label="Microphone volume"></meter><button id="mic" aria-label="Enable microphone" title="Enable microphone" aria-pressed="false">Enable mic</button><button id="music" aria-label="Mute music" title="Mute music" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M10 3v12.5a4 4 0 1 0 2 3.5V7l8-2v8.5a4 4 0 1 0 2 3.5V0z"/></svg></button></div>
+<div id="micStatus" role="status"></div>
+<audio id="deathAudio" src="assets/death.mp3" preload="auto"></audio><audio id="audio" src="assets/soft_happy_piano_loop_60s.wav" loop autoplay preload="auto"></audio><script src="game.js?ver=5"></script></body></html>
+
