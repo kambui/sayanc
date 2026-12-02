@@ -54,3 +54,8 @@ assert.ok(Math.abs(run('groundDistance')-258.5*.02)<1e-8,'Ground moves continuou
 run('pause(); frame(5000)'); assert.equal(run('elapsed'),30.009999999999998);
 run('start()'); assert.equal(run('runningSpeed(elapsed)'),235); assert.equal(run('groundDistance'),0);
 console.log('Passed: 30-second speed tiers, continuous ground scrolling, pause and restart.');
+
+let deathPlays=0; elements.get('deathAudio').play=()=>{deathPlays++;return Promise.resolve();};
+run('start(); finish(); finish()');assert.equal(deathPlays,1,'Death audio plays once per collision');
+run('start(); finish()');assert.equal(deathPlays,2,'Death audio plays on subsequent runs');
+console.log('Passed: death sound once per death and replay on next run.');

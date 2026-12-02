@@ -39,6 +39,7 @@ function syncAudio() {
   else $('audio').pause();
 }
 function start() {
+  $('deathAudio').pause(); $('deathAudio').currentTime = 0;
   objects.forEach(o => o.el.remove()); objects = []; elapsed = 0; groundDistance = 0; score = 0;
   y = FLOOR - SIZE; vy = 0; spawnIn = 1.4; state = 'playing'; voiceArmed = true; voiceCooldown = 0; resumeMic();
   overlay.hidden = true; $('hud').hidden = false; deathTime = 0;
@@ -52,6 +53,9 @@ function showScreen(next, asset, button, title = '') {
   $('title').textContent = title; $('start').textContent = button; overlay.hidden = false;
 }
 function finish() {
+  if (state !== 'playing') return;
+  $('deathAudio').currentTime = 0;
+  $('deathAudio').play().catch(() => {});
   state = 'dying'; deathTime = 0;
   player.style.backgroundImage = `url('${deathSheet}')`;
   player.style.backgroundSize = '1000% 100%'; animateSprite(0,10);
