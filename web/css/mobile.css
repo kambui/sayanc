@@ -57,3 +57,19 @@
  .recommendation { padding:20px; }
  blockquote { font-size:16px; line-height:1.7; }
 }
+
+/* Explicit touch states also work where the browser has no hover pointer. */
+.portfolio-link-card.touch-preview { transform:scale(1.03); outline:3px solid #f6e05e; outline-offset:3px; }
+.touch-preview .portfolio-item figcaption { transform:translate3d(0,0,0); }
+.credential.touch-preview { transform:scale(1.025);border-color:var(--yellow);box-shadow:0 12px 30px #21252912; }
+.credential.touch-preview .image-action { opacity:1;transform:translate(-50%,0); }
+.print.touch-preview { transform:rotate(1.5deg) translateY(-5px)!important;box-shadow:0 5px 16px rgba(33,37,41,.0805),0 1px 3px rgba(33,37,41,.0345);z-index:2; }
+.print.touch-preview img { filter:brightness(1.06); }
+.portrait-sweep.touch-preview::after { animation:portrait-light-sweep 1.5s ease-in-out 1 forwards; }
+.service-icon-link.touch-preview > img,.service-icon-link.touch-preview > .modeling-service-icon { transform:scale(1.08); }
+@media(pointer:coarse) {
+ .portfolio-link-card,.credential,.print,.portrait-sweep,.service-icon-link { -webkit-touch-callout:none;user-select:none;-webkit-user-select:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .touch-preview,.touch-preview * { transition:none!important;animation:none!important; }
+}
