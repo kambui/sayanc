@@ -22,12 +22,12 @@ header .brand img{width:60px;height:60px;max-width:none;margin:0;mix-blend-mode:
 </style></head><body>
 <header><div class="topbar"><a class="brand" href="/" aria-label="Sayan Chakrabarty portfolio"><img src="assets/portfolio-logo.png" alt=""><span>Sayan Chakrabarty</span></a><span class="page-title">Synthesia</span></div></header>
 <main id="stage" aria-label="Synthesia" tabindex="-1">
-<div class="hud" id="hud" hidden><span id="score">Score : 0</span></div>
+<div class="hud" id="hud" hidden><span id="score">Score : 0</span><span id="highscore">High Score : 0</span></div>
 <div id="ground"></div><div id="player" class="sprite" role="img" aria-label="Vera"></div>
 <section id="overlay" class="overlay" data-screen="menu" aria-label="Game menu" style="background-image:url('assets/background menu 2.png')"><h2 id="title"></h2><button id="start">NEW GAME</button><button id="quit" title="Return to portfolio">QUIT</button></section>
 </main>
 <p class="game-note">Synthesia is a small indie game that I developed in two weeks during my first semester at RMIT.</p>
 <div class="settings"><label for="sensitivity">Voice threshold</label><input id="sensitivity" type="range" min="0.5" max="15" step="0.5" value="2"><meter id="meter" min="0" max=".35" value="0" aria-label="Microphone volume"></meter><button id="mic" aria-label="Enable microphone" title="Enable microphone" aria-pressed="false">◉</button><button id="music" aria-label="Toggle music" title="Toggle music" aria-pressed="true">♪</button></div>
 <div id="micStatus" role="status"></div>
-<audio id="audio" src="assets/soft_happy_piano_loop_60s.wav" loop preload="none"></audio><script src="game.js"></script></body></html>
+<audio id="audio" src="assets/soft_happy_piano_loop_60s.wav" loop preload="none"></audio><script src="game.js?ver=2"></script></body></html>
 

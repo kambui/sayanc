@@ -4,6 +4,18 @@ const stage = $('stage'), player = $('player'), overlay = $('overlay');
 const W = 818, FLOOR = 432, PX = 105, SIZE = 64;
 let state = 'menu', elapsed = 0, score = 0, y = FLOOR - SIZE, vy = 0, deathTime = 0;
 let objects = [], spawnIn = 1.4, last = 0, music = true, analyser, micStream, audioContext, micSource, samples, voiceArmed = true, micPending = false, spriteFrame = 0, voiceCooldown = 0;
+let highScore = 0;
+try {
+  const saved = Number(localStorage.getItem('synthesia-high-score'));
+  if (Number.isSafeInteger(saved) && saved >= 0) highScore = saved;
+} catch (_) {}
+$('highscore').textContent = 'High Score : ' + highScore;
+function updateHighScore() {
+  if (score <= highScore) return;
+  highScore = score;
+  $('highscore').textContent = 'High Score : ' + highScore;
+  try { localStorage.setItem('synthesia-high-score', String(highScore)); } catch (_) {}
+}
 const runSheet = 'assets/run_cycle_row_2-sheet.png', deathSheet = 'assets/sequence_7-sheet.png';
 // Preload both sheets so the first death never flashes an unloaded image.
 for (const src of [runSheet, deathSheet]) { const image = document.createElement('img'); image.src = src; }
@@ -34,9 +46,10 @@ function showScreen(next, asset, button, title = '') {
   overlay.setAttribute('data-screen', next); $('quit').hidden = next !== 'menu';
   $('title').textContent = title; $('start').textContent = button; overlay.hidden = false;
 }
-function finish(won) {
-  if (won) showScreen('over', null, 'NEW GAME', 'GAME OVER');
-  else { state = 'dying'; deathTime = 0; player.style.backgroundImage = `url('${deathSheet}')`; player.style.backgroundSize = '1000% 100%'; animateSprite(0,10); }
+function finish() {
+  state = 'dying'; deathTime = 0;
+  player.style.backgroundImage = `url('${deathSheet}')`;
+  player.style.backgroundSize = '1000% 100%'; animateSprite(0,10);
   syncAudio();
 }
 function pause() {
@@ -66,13 +79,12 @@ function update(dt) {
     const inset = o.asset === 'obstacle--1.png' ? o.h * 24/46 : o.h * 3/33;
     const hit = o.kind === 'spike' ? {x:o.x+6,y:o.y+inset,w:o.w-12,h:o.h-inset} : o;
     if (overlap(body,hit)) {
-      if (o.kind === 'spike') { finish(false); break; }
-      score++; $('score').textContent = `Score : ${score}`; o.x = -100; o.el.remove();
+      if (o.kind === 'spike') { finish(); break; }
+      score++; updateHighScore(); $('score').textContent = `Score : ${score}`; o.x = -100; o.el.remove();
     }
   }
   objects = objects.filter(o => { if(o.x+o.w<0){o.el.remove();return false;} return true; });
   $('ground').style.transform = `translateX(-${(elapsed*speed%W)/W*50}%)`;
-  if (elapsed >= 60 && state === 'playing') finish(true);
 }
 function frame(now) {
   const dt = Math.min((now-last)/1000 || 0, .033); last = now;

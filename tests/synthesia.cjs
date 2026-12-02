@@ -1,0 +1,47 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const elements = new Map();
+const handlers = {};
+function el() { return {style:{},value:10,textContent:'',hidden:false,disabled:false,addEventListener(){},setAttribute(){},focus(){},blur(){},remove(){},appendChild(){},pause(){},play(){return Promise.resolve();}}; }
+const context = vm.createContext({document:{getElementById(id){if(!elements.has(id))elements.set(id,el());return elements.get(id);},createElement:el,addEventListener(name,fn){handlers[name]=fn;},querySelectorAll(){return [];}},window:{addEventListener(){}},localStorage:{getItem(){return null;},setItem(){}},navigator:{},requestAnimationFrame(){},Float32Array,Math});
+vm.runInContext(fs.readFileSync(__dirname+'/../web/games/synthesia/game.js','utf8'),context);
+const run = code => vm.runInContext(code,context);
+elements.get('start').onclick(); assert.equal(run('state'),'story'); assert.match(elements.get('overlay').style.background,/story.png/);
+elements.get('start').onclick(); assert.equal(run('state'),'controls'); assert.match(elements.get('overlay').style.background,/controls.png/);
+elements.get('start').onclick(); assert.equal(run('state'),'playing');
+run('jump(); update(.016)'); assert.ok(run('y < FLOOR-SIZE'));
+run('pause()'); assert.equal(run('state'),'paused'); run('pause()'); assert.equal(run('state'),'playing');
+run("start(); add('note',PX+20,FLOOR-50,32,35,'sprite point.png'); update(0)"); assert.equal(run('score'),1);
+run("add('spike',PX+20,FLOOR-46,30,46,'obstacle--1.png'); update(0)"); assert.equal(run('state'),'dying'); assert.match(elements.get('player').style.backgroundImage,/sequence_7-sheet/);
+run('for(let i=1;i<=45;i++) frame(i*33)'); assert.equal(run('state'),'over'); assert.equal(elements.get('player').style.backgroundPosition,'100% 0');
+run('start()'); assert.equal(run('score'),0); assert.equal(run('objects.length'),0);
+run('elapsed=60; spawnIn=10; update(0)'); assert.equal(run('state'),'playing');
+const html = fs.readFileSync(__dirname+'/../web/games/synthesia/index.html','utf8');
+assert.ok(!html.includes('id="time"'));
+for(const focused of ['button','input']) {
+  run('score=9');
+  handlers.keydown({code:'KeyR',key:'r',preventDefault(){},target:{matches(selector){return selector === 'input,button';}}});
+  assert.equal(run('score'),0,`R restarts while ${focused} has focus`);
+}
+run('start(); frame(2000)');
+assert.equal(run('y'),run('FLOOR-SIZE'));
+assert.ok(Math.abs(parseFloat(elements.get('player').style.top)*497/100 + 54 - 434)<.001,'visible feet meet the ground');
+run('samples=new Float32Array(1024); analyser={getFloatTimeDomainData(buffer){buffer.fill(.2)}}; start(); frame(2033)');
+assert.ok(run('vy<0'),'voice triggers jump');
+run('y=FLOOR-SIZE; vy=0; voiceCooldown=0; voiceArmed=false; frame(2066)');
+assert.ok(run('vy<0'),'sustained voice works after landing');
+run('analyser=null; samples=null');
+for(const match of html.matchAll(/(?:src|url)\(?[="']+(assets\/[^"')]+)/g)) assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/'+match[1]),match[1]);
+for(const asset of ['run_cycle_row_2-sheet.png','sequence_7-sheet.png']) assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/'+asset));
+console.log('Passed: intro, gameplay, death, restart with focused controls, grounded feet, voice jump/retrigger, hidden countdown, and assets.');
+
+run('start(); elapsed=36000; spawnIn=10; update(.016)');
+assert.equal(run('state'),'playing','No time limit after ten hours');
+run('score=42; updateHighScore(); start()');
+assert.equal(run('highScore'),42,'High score survives restart');
+assert.equal(elements.get('highscore').textContent,'High Score : 42');
+run('score=3; updateHighScore()'); assert.equal(run('highScore'),42);
+console.log('Passed: endless duration and high-score display/restart.');
+
+
