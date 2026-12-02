@@ -66,8 +66,17 @@
         else { a.x += dx * correction * .5; a.y += dy * correction * .5; b.x -= dx * correction * .5; b.y -= dy * correction * .5; }
       }
     }
+    // Ease every segment to its vertical rest pose before stopping the simulation.
+    if (!drag && remaining < 90) {
+      const blend = 1 - Math.pow(.88, dt);
+      nodes.forEach((n, i) => {
+        const restY = 10 + i * length;
+        n.x += (90 - n.x) * blend; n.px += (90 - n.px) * blend;
+        n.y += (restY - n.y) * blend; n.py += (restY - n.py) * blend;
+      });
+    }
     render(); quiet = energy < .12 && !drag ? quiet + 1 : 0;
-    if (quiet < 25 && (drag || --remaining > 0) && !document.hidden) frame = requestAnimationFrame(step); else last = 0;
+    if (quiet < 25 && (drag || --remaining > 0) && !document.hidden) frame = requestAnimationFrame(step); else { last = 0; if (!drag) reset(); }
   }
   function wake() { quiet = 0; remaining = 240; if (!frame && !document.hidden) frame = requestAnimationFrame(step); }
   function reset() { nodes.forEach((n, i) => Object.assign(n, {x:90, px:90, y:10+i*length, py:10+i*length})); render(); }
