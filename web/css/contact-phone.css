@@ -1,7 +1,7 @@
 
-#contact .row { align-items: center; }
+#contact .contact-layout { align-items: center; }
 .contact-phone-column { text-align: center; }
-.contact-phone { position: relative; width: 100%; max-width: 360px; aspect-ratio: 1320 / 1150; margin: 12px auto; }
+.contact-phone { position: relative; width: 100%; max-width: 360px; aspect-ratio: 1320 / 1150; margin: 0 auto; }
 .phone-art { position: absolute; width: 151.515%; aspect-ratio: 1; left: -23.485%; top: -39.13%; pointer-events: none; }
 .phone-skin { display: block; width: 100%; height: auto; pointer-events: none; }
 .phone-key { position: absolute; display: block; padding: 0; border: 0; background: transparent; overflow: hidden; pointer-events: auto; cursor: pointer; transition: transform .15s ease, filter .15s ease; }
@@ -11,5 +11,9 @@
 .phone-key:active { transform: scale(.92); }
 .phone-number { display: block; min-height: 28px; font: 700 18px/1.5 'Nunito Sans',sans-serif; letter-spacing: 2px; }
 .phone-help { font-size: 13px; color: #66717b; margin-top: 6px; }
-@media(max-width:991px) { .contact-phone { max-width: 340px; } .contact-phone-column { margin-bottom: 32px; } }
+@media(max-width:767px) { .contact-phone { max-width: 340px; } .contact-phone-column { margin-bottom: 32px; } }
 @media(prefers-reduced-motion:reduce) { .phone-key { transition: none; } }
+
+.contact-copy .mt-3 { margin-top: 0 !important; }
+.contact-copy .px-1 { padding-inline: 0 !important; }
+#play .play-heading { margin-bottom: 32px; }
