@@ -18,6 +18,7 @@
   const texture = new Image();
   texture.src = 'images/detective/pull-chain.png';
   let loaded = false, frame = 0, last = 0, quiet = 0, remaining = 240;
+  let returning = null;
   let drag = null, target = {x: 90, y: 226};
   const count = 25, length = 9;
   const nodes = Array.from({length: count}, (_, i) => ({x: 90, y: 10 + i * length, px: 90, py: 10 + i * length}));
@@ -47,6 +48,18 @@
   }
   function step(time) {
     frame = 0;
+    if (returning && !drag) {
+      const progress = Math.min(1, (time - returning.start) / 650);
+      const ease = 1 - Math.pow(1 - progress, 3);
+      nodes.forEach((n, i) => {
+        n.x = n.px = returning.nodes[i].x + (90 - returning.nodes[i].x) * ease;
+        n.y = n.py = returning.nodes[i].y + (10 + i * length - returning.nodes[i].y) * ease;
+      });
+      render();
+      if (progress < 1 && !document.hidden) frame = requestAnimationFrame(step);
+      else { returning = null; last = 0; }
+      return;
+    }
     const dt = Math.min((time - (last || time - 16.67)) / 16.67, 1.5); last = time;
     let energy = 0;
     for (let i = 1; i < count; i++) {
@@ -66,15 +79,6 @@
         else { a.x += dx * correction * .5; a.y += dy * correction * .5; b.x -= dx * correction * .5; b.y -= dy * correction * .5; }
       }
     }
-    // Ease every segment to its vertical rest pose before stopping the simulation.
-    if (!drag && remaining < 90) {
-      const blend = 1 - Math.pow(.88, dt);
-      nodes.forEach((n, i) => {
-        const restY = 10 + i * length;
-        n.x += (90 - n.x) * blend; n.px += (90 - n.px) * blend;
-        n.y += (restY - n.y) * blend; n.py += (restY - n.py) * blend;
-      });
-    }
     render(); quiet = energy < .12 && !drag ? quiet + 1 : 0;
     if (quiet < 25 && (drag || --remaining > 0) && !document.hidden) frame = requestAnimationFrame(step); else { last = 0; if (!drag) reset(); }
   }
@@ -82,6 +86,7 @@
   function reset() { nodes.forEach((n, i) => Object.assign(n, {x:90, px:90, y:10+i*length, py:10+i*length})); render(); }
   button.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
+    returning = null;
     event.preventDefault(); button.setPointerCapture(event.pointerId);
     drag = {id: event.pointerId, x: event.clientX, y: event.clientY, pull: 0};
     target = {x: nodes[count-1].x, y: nodes[count-1].y}; host.classList.add('dragging'); wake();
@@ -99,7 +104,11 @@
     drag = null; host.classList.remove('dragging');
     if (button.hasPointerCapture(event.pointerId)) button.releasePointerCapture(event.pointerId);
     if (activate) toggle();
-    if (reduced.matches) reset(); else wake();
+    if (reduced.matches) reset();
+    else {
+      returning = {start: performance.now(), nodes: nodes.map(n => ({x:n.x, y:n.y}))};
+      wake();
+    }
   }
   button.addEventListener('pointerup', event => release(event));
   button.addEventListener('pointercancel', event => release(event, true));
