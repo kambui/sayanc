@@ -2,6 +2,9 @@
   const phone = document.querySelector('.contact-phone');
   if (!phone) return;
   const output = document.querySelector('.phone-number');
+  const cloud = document.querySelector('.phone-cloud');
+  const cloudDigits = document.querySelector('.phone-cloud-digits');
+  function showCloud(show) { cloud.classList.toggle('is-visible', show); }
   const valid = ['9674232927', '412972286'];
   let digits = '', timer, finished = false, generation = 0;
   const sounds = {};
@@ -29,10 +32,14 @@
         button.animate([{transform:'scale(1)'},{transform:'scale(.88)',offset:.35},{transform:'scale(1.08)',offset:.7},{transform:'scale(1)'}],{duration:240,easing:'ease-out'});
       }
       const digit = button.dataset.digit;
-      if (digit === '*') { digits = ''; finished = false; output.textContent = 'Dial either phone number'; return; }
+      if (digit === '*') { digits = ''; finished = false; output.textContent = 'Dial either phone number'; showCloud(false); return; }
       if (finished) { digits = ''; finished = false; }
       if (digit === '#') { check(); return; }
-      digits = (digits + digit).slice(-10); output.textContent = digits;
+      digits += digit;
+      if (digits.length > 15) {
+        showCloud(false); play('wrong'); finished = true; return;
+      }
+      output.textContent = digits; cloudDigits.textContent = digits; showCloud(true);
       if (valid.includes(digits) || !valid.some(number => number.startsWith(digits))) check();
     });
   });

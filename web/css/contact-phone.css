@@ -17,3 +17,10 @@
 .contact-copy .mt-3 { margin-top: 0 !important; }
 .contact-copy .px-1 { padding-inline: 0 !important; }
 #play .play-heading { margin-bottom: 32px; }
+
+.phone-cloud { position:absolute; left:62%; top:22%; width:50%; aspect-ratio:1808/666; z-index:3; pointer-events:none; transform:scale(0); transform-origin:21.8% 99%; transition:transform .3s cubic-bezier(.2,.8,.25,1); }
+.phone-cloud.is-visible { transform:scale(1); }
+.phone-cloud-art { position:absolute; inset:0; overflow:hidden; }
+.phone-cloud-art img { position:absolute; max-width:none; width:110.62%; height:auto; left:-5.31%; top:-100.15%; }
+.phone-cloud-digits { position:absolute; left:10%; right:10%; top:14%; height:48%; display:flex; align-items:center; justify-content:center; color:#212529; font:700 clamp(10px,1.1vw,13px)/1 'Nunito Sans',sans-serif; letter-spacing:0; white-space:nowrap; }
+@media(prefers-reduced-motion:reduce) { .phone-cloud { transition:none; } }
