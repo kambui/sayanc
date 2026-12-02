@@ -1,0 +1,6 @@
+footer.site-copyright {
+  display: block; width: 100%; margin: 0; padding: 28px 20px;
+  box-sizing: border-box; border: 0; background: #f4f6f8; color: #536171;
+  text-align: center; font: 400 16px/1.6 'Nunito Sans', sans-serif;
+}
+html[data-detective-theme="dark"] footer.site-copyright { background: #252525; color: #bdc2c8; }
