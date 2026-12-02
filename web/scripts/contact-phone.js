@@ -19,7 +19,7 @@
     timer = setTimeout(() => {
       if (turn !== generation) return;
       play(valid.includes(digits) ? 'right' : 'wrong'); finished = true;
-    }, 1000);
+    }, 3000);
   }
   phone.querySelectorAll('.phone-key').forEach(button => {
     button.addEventListener('click', () => {
