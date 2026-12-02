@@ -98,3 +98,8 @@
  #experience .card-header h3 {font-size:15px;line-height:1.3;}
  #experience .card-body {padding:12px;font-size:13px;line-height:1.6;}
 }
+@media(max-width:991px) {
+ .theme-pull {display:block;}
+ .theme-pull-slot {display:none;}
+ .opening .title-paper {margin-right:40px;}
+}

@@ -41,10 +41,5 @@
  document.addEventListener('keydown',e=>{if(e.key==='Escape' && header.classList.contains('menu-open')){close();toggle.focus();}});
  document.addEventListener('click',e=>{if(!header.contains(e.target))close();});
  panel.addEventListener('click',e=>{if(e.target.closest('a'))close();});media.addEventListener('change',close);
- if(document.querySelector('.theme-pull')) {
-  const theme=document.createElement('button');theme.type='button';theme.className='mobile-theme-toggle';
-  const refresh=()=>{theme.textContent=document.documentElement.dataset.detectiveTheme==='dark'?'Switch to light theme':'Switch to dark theme';};
-  theme.addEventListener('click',()=>{document.querySelector('.pull-handle').click();refresh();});panel.appendChild(theme);refresh();
-  new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-detective-theme']});
- }
+
 })();
