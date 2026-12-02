@@ -1,9 +1,11 @@
 (function() {
   "use strict";
 
-  window.addEventListener('load', () => {
-    on_page_load()
-  });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', on_page_load, { once: true });
+  } else {
+    on_page_load();
+  }
 
   /**
    * Function gets called when page is loaded.
