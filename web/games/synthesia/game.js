@@ -30,7 +30,10 @@ function resumeMic() {
     audioContext.resume().catch(() => { $('micStatus').textContent = 'Tap the microphone to reconnect.'; });
 }
 function syncAudio() {
-  if (music && state === 'playing') $('audio').play().catch(() => { music = false; $('music').setAttribute('aria-pressed','false'); });
+  $('music').setAttribute('aria-pressed', String(music));
+  $('music').setAttribute('aria-label', music ? 'Mute music' : 'Play music');
+  $('music').title = music ? 'Mute music' : 'Play music';
+  if (music) $('audio').play().catch(() => {});
   else $('audio').pause();
 }
 function start() {
@@ -38,7 +41,7 @@ function start() {
   y = FLOOR - SIZE; vy = 0; spawnIn = 1.4; state = 'playing'; voiceArmed = true; voiceCooldown = 0; resumeMic();
   overlay.hidden = true; $('hud').hidden = false; deathTime = 0;
   player.style.backgroundImage = `url('${runSheet}')`; player.style.backgroundSize = '800% 100%'; animateSprite(0,8);
-  $('score').textContent = 'Score : 0'; $('audio').currentTime = 0;
+  $('score').textContent = 'Score : 0';
   syncAudio(); stage.focus();
 }
 function showScreen(next, asset, button, title = '') {
@@ -110,16 +113,16 @@ function stopMic() {
   micStream?.getTracks().forEach(t => { t.onended = null; t.onmute = null; t.onunmute = null; t.stop(); }); micStream = null; analyser = null;
   micSource?.disconnect(); micSource = null;
   audioContext?.close().catch(() => {}); audioContext = null; $('meter').value = 0;
-  $('mic').setAttribute('aria-label','Enable microphone'); $('mic').setAttribute('aria-pressed','false'); $('micStatus').textContent = '';
+  $('mic').textContent = 'Enable mic'; $('mic').title = 'Enable microphone'; $('mic').setAttribute('aria-label','Enable microphone'); $('mic').setAttribute('aria-pressed','false'); $('micStatus').textContent = '';
 }
 $('mic').onclick = async () => {
   if(micStream) { stopMic(); return; } if(micPending) return;
-  micPending = true; $('mic').disabled = true;
+  micPending = true; $('mic').disabled = true; $('mic').textContent = 'Allow mic…';
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('unavailable');
     // Start the audio context inside the click gesture, before waiting for permission.
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    await audioContext.resume();
+    audioContext.resume().catch(() => {});
     micStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true},video:false});
     analyser = audioContext.createAnalyser(); analyser.fftSize = 1024; samples = new Float32Array(analyser.fftSize);
     micSource = audioContext.createMediaStreamSource(micStream); micSource.connect(analyser);
@@ -129,7 +132,7 @@ $('mic').onclick = async () => {
       track.onunmute = () => { resumeMic(); $('micStatus').textContent = ''; };
     }
     voiceArmed = true; voiceCooldown = 0;
-    $('mic').setAttribute('aria-label','Disable microphone'); $('mic').setAttribute('aria-pressed','true'); $('micStatus').textContent = '';
+    $('mic').textContent = 'Disable mic'; $('mic').title = 'Disable microphone'; $('mic').setAttribute('aria-label','Disable microphone'); $('mic').setAttribute('aria-pressed','true'); $('micStatus').textContent = '';
   } catch { stopMic(); $('micStatus').textContent = 'The microphone could not be started.'; }
   finally { micPending = false; $('mic').disabled = false; }
 };
@@ -143,6 +146,7 @@ $('quit').onclick = () => { stopMic(); $('audio').pause(); window.location.href 
 stage.addEventListener('pointerdown', e => { resumeMic(); if(!e.target.closest('button') && state === 'playing') { e.preventDefault(); jump(); } });
 $('music').onclick = () => { music = !music; $('music').setAttribute('aria-pressed',String(music)); syncAudio(); };
 document.addEventListener('keydown',e => {
+  if (music && $('audio').paused) syncAudio();
   if(e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.isContentEditable || e.target.matches('textarea,input:not([type="range"])')) return;
   resumeMic();
   if(e.code === 'KeyR' || e.key?.toLowerCase() === 'r') { e.preventDefault(); start(); return; }
@@ -152,7 +156,12 @@ document.addEventListener('keydown',e => {
 });
 // Remove button focus after mouse/touch actions so Space remains a jump control.
 document.querySelectorAll('button').forEach(b => b.addEventListener('click',e => { if(e.detail) b.blur(); }));
-document.addEventListener('pointerdown',resumeMic);
+document.addEventListener('pointerdown', () => { resumeMic(); if (music && $('audio').paused) syncAudio(); });
+
 document.addEventListener('visibilitychange', () => { if(document.hidden && state === 'playing') pause(); else if(!document.hidden) resumeMic(); });
 window.addEventListener('pagehide',stopMic);
 stage.tabIndex = -1; requestAnimationFrame(frame);
+
+// Request the preferred defaults; browser permission and autoplay rules still apply.
+syncAudio();
+$('mic').onclick();
