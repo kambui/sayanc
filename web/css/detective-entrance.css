@@ -92,7 +92,7 @@ body { overflow-x: clip; }
   -webkit-mask-composite: source-in;
 }
 .print { box-shadow: 0 5px 16px #21252912, 0 1px 3px #21252908; }
-.paper-note { filter: drop-shadow(0 5px 9px #21252916); }
+.paper-note-shadow { display: flow-root; filter: drop-shadow(0 5px 9px #21252916); }
 @media(max-width:650px) {
   .textured-gallery .interlude { max-width: calc(100% - 40px); padding-inline: 8px; }
   .textured-gallery .interlude::before { inset-inline: -20px; }
