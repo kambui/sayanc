@@ -603,3 +603,12 @@ html { scroll-behavior: smooth; }
     transform: translate3d(var(--subject-x, 0px), var(--subject-y, 0px), 0) scale(1.025);
   }
 }
+
+/* Clickable light bloom stays behind the floating character. */
+.meditation-scene { position: relative; cursor: pointer; }
+.meditation-scene:focus-visible { outline: 2px solid #f6e05e; outline-offset: 6px; border-radius: 24px; }
+.meditation-burst { position: absolute; inset: 5% 0 15%; z-index: -1; border-radius: 50%; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse, #fff5ae 0%, #f6e05ee6 20%, #f6e05e80 43%, #f6e05e00 70%); }
+.meditation-burst::after { content: ''; position: absolute; inset: -7%; border-radius: 50%;
+  background: repeating-conic-gradient(from 8deg, transparent 0deg 12deg, #f6e05e90 15deg 18deg, transparent 23deg 30deg);
+  mask-image: radial-gradient(circle, transparent 20%, #000 38%, transparent 70%); filter: blur(5px); }
