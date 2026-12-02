@@ -45,3 +45,12 @@ run('score=3; updateHighScore()'); assert.equal(run('highScore'),42);
 console.log('Passed: endless duration and high-score display/restart.');
 
 
+
+assert.equal(run('runningSpeed(29.999)'),235);
+assert.ok(Math.abs(run('runningSpeed(30)')-258.5)<1e-8);
+assert.ok(Math.abs(run('runningSpeed(60)')-284.35)<1e-8);
+run('start(); elapsed=29.99; spawnIn=10; update(.02)');
+assert.ok(Math.abs(run('groundDistance')-258.5*.02)<1e-8,'Ground moves continuously at a speed boundary');
+run('pause(); frame(5000)'); assert.equal(run('elapsed'),30.009999999999998);
+run('start()'); assert.equal(run('runningSpeed(elapsed)'),235); assert.equal(run('groundDistance'),0);
+console.log('Passed: 30-second speed tiers, continuous ground scrolling, pause and restart.');

@@ -2,6 +2,8 @@
 const $ = id => document.getElementById(id);
 const stage = $('stage'), player = $('player'), overlay = $('overlay');
 const W = 818, FLOOR = 432, PX = 105, SIZE = 64;
+let groundDistance = 0;
+function runningSpeed(seconds) { return 235 * Math.pow(1.1, Math.floor(seconds / 30)); }
 let state = 'menu', elapsed = 0, score = 0, y = FLOOR - SIZE, vy = 0, deathTime = 0;
 let objects = [], spawnIn = 1.4, last = 0, music = true, analyser, micStream, audioContext, micSource, samples, voiceArmed = true, micPending = false, spriteFrame = 0, voiceCooldown = 0;
 let highScore = 0;
@@ -37,7 +39,7 @@ function syncAudio() {
   else $('audio').pause();
 }
 function start() {
-  objects.forEach(o => o.el.remove()); objects = []; elapsed = 0; score = 0;
+  objects.forEach(o => o.el.remove()); objects = []; elapsed = 0; groundDistance = 0; score = 0;
   y = FLOOR - SIZE; vy = 0; spawnIn = 1.4; state = 'playing'; voiceArmed = true; voiceCooldown = 0; resumeMic();
   overlay.hidden = true; $('hud').hidden = false; deathTime = 0;
   player.style.backgroundImage = `url('${runSheet}')`; player.style.backgroundSize = '800% 100%'; animateSprite(0,8);
@@ -73,7 +75,7 @@ function spawn() {
 }
 function overlap(a,b) { return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
 function update(dt) {
-  elapsed += dt; const speed = 235 + Math.min(elapsed,60)*1.5;
+  elapsed += dt; const speed = runningSpeed(elapsed);
   vy += 1650*dt; y = Math.min(FLOOR-SIZE,y+vy*dt); if (y === FLOOR-SIZE) vy = 0;
   spawnIn -= dt; if (spawnIn <= 0) { spawn(); spawnIn = 1.45 + Math.random()*.65; }
   const body = {x:PX+19,y:y+26,w:27,h:38};
@@ -87,7 +89,8 @@ function update(dt) {
     }
   }
   objects = objects.filter(o => { if(o.x+o.w<0){o.el.remove();return false;} return true; });
-  $('ground').style.transform = `translateX(-${(elapsed*speed%W)/W*50}%)`;
+  groundDistance = (groundDistance + speed * dt) % W;
+  $('ground').style.transform = `translateX(-${groundDistance/W*50}%)`;
 }
 function frame(now) {
   const dt = Math.min((now-last)/1000 || 0, .033); last = now;
