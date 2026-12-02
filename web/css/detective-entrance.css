@@ -60,12 +60,12 @@
   content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw;
   transform: translateX(-50%); pointer-events: none; z-index: -1;
 }
-.textured-gallery::before { background: #fff; }
+.textured-gallery::before { background: linear-gradient(to bottom, var(--paper) 0, #fff 360px, #fff calc(100% - 360px), var(--paper) 100%); }
 .textured-gallery::after {
   background: url('../images/detective/kolkata-pattern.webp') center top / 900px 900px repeat;
-  opacity: .4;
-  mask-image: linear-gradient(to bottom, transparent, #000 160px, #000 calc(100% - 160px), transparent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 160px, #000 calc(100% - 160px), transparent);
+  opacity: .16;
+  mask-image: linear-gradient(to bottom, transparent 0, rgba(0,0,0,.08) 90px, rgba(0,0,0,.4) 210px, #000 360px, #000 calc(100% - 360px), rgba(0,0,0,.4) calc(100% - 210px), rgba(0,0,0,.08) calc(100% - 90px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgba(0,0,0,.08) 90px, rgba(0,0,0,.4) 210px, #000 360px, #000 calc(100% - 360px), rgba(0,0,0,.4) calc(100% - 210px), rgba(0,0,0,.08) calc(100% - 90px), transparent 100%);
 }
 body { overflow-x: clip; }
 .entry { margin-bottom: 0; padding-bottom: 60px; }
