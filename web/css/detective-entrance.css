@@ -1,0 +1,37 @@
+/* A black stage fades away as two pleated yellow fabric panels part. */
+.theatre-entrance { position: fixed; inset: 0; z-index: 1000; pointer-events: none; overflow: hidden; animation: entrance-finish 2.8s step-end forwards; }
+.stage-blackout { position: absolute; inset: 0; background: #000; animation: stage-reveal 1.9s .35s ease-out both; }
+.stage-curtain {
+  position: absolute; top: -2%; bottom: -3%; width: 51%;
+  background-color: #f6e05e;
+  background-image:
+    linear-gradient(180deg, #38260066 0%, transparent 9%, #fff4b21a 40%, #73500036 100%),
+    repeating-linear-gradient(90deg, #614200 0%, #b08a16 2%, #e3bc35 5%, #fff090 8%, #f6e05e 11%, #d3aa27 15%, #896409 18%, #614200 20%);
+  box-shadow: inset -12px 0 20px #48300066, 12px 0 25px #0008;
+  transform-origin: top left;
+  will-change: transform;
+}
+.stage-curtain::after {
+  content: ''; position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, #fff2 0 1px, transparent 1px 4px);
+  opacity: .18;
+  border-bottom: 12px solid #a07c20;
+}
+.stage-curtain-left { left: 0; animation: curtain-left 2.5s .1s cubic-bezier(.42,0,.16,1) both; }
+.stage-curtain-right { right: 0; transform-origin: top right; animation: curtain-right 2.5s .1s cubic-bezier(.42,0,.16,1) both; }
+@keyframes curtain-left {
+  0%, 7% { transform: translateX(0) scaleX(1) skewY(0); }
+  45% { transform: translateX(-42%) scaleX(.87) skewY(2deg); }
+  78% { transform: translateX(-92%) scaleX(.73) skewY(-1deg); }
+  100% { transform: translateX(-110%) scaleX(.7) skewY(0); }
+}
+@keyframes curtain-right {
+  0%, 7% { transform: translateX(0) scaleX(1) skewY(0); }
+  45% { transform: translateX(42%) scaleX(.87) skewY(-2deg); }
+  78% { transform: translateX(92%) scaleX(.73) skewY(1deg); }
+  100% { transform: translateX(110%) scaleX(.7) skewY(0); }
+}
+@keyframes stage-reveal { from { opacity: 1; } to { opacity: 0; } }
+@keyframes entrance-finish { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .theatre-entrance { display: none; } }
+@media print { .theatre-entrance { display: none; } }
