@@ -76,3 +76,24 @@ body { overflow-x: clip; }
   .masthead .header-links { gap: 24px; justify-content: center; width: 100%; }
   .textured-gallery::after { background-size: 650px 650px; }
 }
+
+/* Keep the short interlude readable without a hard-edged card. */
+.textured-gallery .interlude {
+  position: relative; isolation: isolate; width: fit-content;
+  max-width: min(700px, calc(100% - 64px)); padding: 12px 20px;
+  margin-inline: auto;
+}
+.textured-gallery .interlude::before {
+  content: ''; position: absolute; inset: -22px -32px; z-index: -1;
+  background: #fff; border-radius: 12px; pointer-events: none;
+  mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent), linear-gradient(to bottom, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+  mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent), linear-gradient(to bottom, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+  -webkit-mask-composite: source-in;
+}
+.print { box-shadow: 0 5px 16px #21252912, 0 1px 3px #21252908; }
+.paper-note { filter: drop-shadow(0 5px 9px #21252916); }
+@media(max-width:650px) {
+  .textured-gallery .interlude { max-width: calc(100% - 40px); padding-inline: 8px; }
+  .textured-gallery .interlude::before { inset-inline: -20px; }
+}
