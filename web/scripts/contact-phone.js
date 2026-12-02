@@ -16,12 +16,18 @@
     const audio = sounds[name]; audio.pause(); audio.currentTime = 0;
     audio.play().catch(() => {});
   }
+  function respond(name) {
+    play(name);
+    showCloud(false);
+    digits = ''; cloudDigits.textContent = ''; output.textContent = '';
+    finished = false;
+  }
   function stopResult() { for (const name of ['right', 'wrong']) { sounds[name].pause(); sounds[name].currentTime = 0; } }
   function check() {
     const turn = generation;
     timer = setTimeout(() => {
       if (turn !== generation) return;
-      play(valid.includes(digits) ? 'right' : 'wrong'); finished = true;
+      respond(valid.includes(digits) ? 'right' : 'wrong');
     }, 3000);
   }
   phone.querySelectorAll('.phone-key').forEach(button => {
@@ -37,7 +43,7 @@
       if (digit === '#') { check(); return; }
       digits += digit;
       if (digits.length > 15) {
-        showCloud(false); play('wrong'); finished = true; return;
+        respond('wrong'); return;
       }
       output.textContent = digits; cloudDigits.textContent = digits; showCloud(true);
       if (valid.includes(digits) || !valid.some(number => number.startsWith(digits))) check();

@@ -14,3 +14,6 @@ console.log('Passed: both correct numbers, three-second delay, wrong number, par
 
 press('*123456789012345');assert.equal(cloudDigits.textContent,'123456789012345');assert.equal(cloud.visible,true);press('6');assert.equal(cloud.visible,false);assert.ok(played.at(-1).endsWith('/wrong.mp3'));assert.equal(scheduled,null);press('4');assert.equal(cloudDigits.textContent,'4');assert.equal(cloud.visible,true);
 console.log('Passed: 15 digits displayed, overflow hides cloud with wrong audio, next attempt reopens.');
+
+for(const number of ['9674232927','123']) { press('*'+number); scheduled(); assert.equal(cloud.visible,false); assert.equal(cloudDigits.textContent,''); assert.equal(output.textContent,''); press('4'); assert.equal(cloudDigits.textContent,'4'); }
+console.log('Passed: correct and incorrect responses reset bubble and next input starts fresh.');
