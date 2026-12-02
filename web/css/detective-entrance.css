@@ -97,3 +97,13 @@ body { overflow-x: clip; }
   .textured-gallery .interlude { max-width: calc(100% - 40px); padding-inline: 8px; }
   .textured-gallery .interlude::before { inset-inline: -20px; }
 }
+
+/* Match the site yellow and increase existing shadow alpha by exactly 15%. */
+.paper-note { background: #f6e05e; }
+.print { box-shadow: 0 5px 16px rgba(33,37,41,.07), 0 1px 3px rgba(33,37,41,.03); transition: transform .32s ease, box-shadow .2s ease; }
+@media (hover: hover) {
+  .print:hover, .spread .print:hover, .wide:hover {
+    box-shadow: 0 5px 16px rgba(33,37,41,.0805), 0 1px 3px rgba(33,37,41,.0345);
+  }
+}
+@media (prefers-reduced-motion: reduce) { .print { transition: none; } }
