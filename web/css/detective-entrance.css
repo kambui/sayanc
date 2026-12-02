@@ -2,7 +2,7 @@
 .theatre-entrance { position: fixed; inset: 0; z-index: 1000; pointer-events: none; overflow: hidden; animation: entrance-finish 2.8s step-end forwards; }
 .stage-blackout { position: absolute; inset: 0; background: #000; animation: stage-reveal 1.9s .35s ease-out both; }
 .stage-curtain {
-  position: absolute; top: -2%; bottom: -3%; width: 51%;
+  position: absolute; top: -10%; bottom: -10%; width: 51%;
   background: #d8b12e url('../images/detective/yellow-velvet.webp') left center / 200% 100% no-repeat;
   box-shadow: 10px 0 30px #0005;
   transform-origin: top left;
@@ -24,9 +24,25 @@
 }
 @keyframes stage-reveal { from { opacity: 1; } to { opacity: 0; } }
 @keyframes entrance-finish { to { visibility: hidden; } }
-@media (prefers-reduced-motion: reduce) { .theatre-entrance { display: none; } }
+@media (prefers-reduced-motion: reduce) { .unveil-button { animation: none !important; } }
 @media print { .theatre-entrance { display: none; } }
 
 .stage-curtain-right { background-position: right center; }
 .theatre-entrance, .theatre-entrance * { animation-play-state: paused; }
 .theatre-entrance.is-playing, .theatre-entrance.is-playing * { animation-play-state: running; }
+
+:root { --detective-header-height: 88px; }
+.masthead { position: relative; z-index: 1001; background: var(--paper); }
+.opening { min-height: calc(100svh - var(--detective-header-height)); box-sizing: border-box; align-content: center; }
+.theatre-entrance { top: var(--detective-header-height); pointer-events: auto; }
+.curtain-waiting { overflow: hidden; }
+.unveil-button {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  width: max-content; max-width: 88%; padding: 16px 24px; border: 1px solid #fff5;
+  border-radius: 40px; background: #17130ce6; color: #fff3b1;
+  font: 700 18px/1.5 'Nunito Sans',sans-serif; cursor: pointer;
+  animation: unveil-blink 1.8s ease-in-out infinite; animation-play-state: running;
+}
+.unveil-button[hidden] { display: none; }
+@keyframes unveil-blink { 0%,100% { opacity: 1; } 50% { opacity: .55; } }
+@media(max-width:650px) { .opening { display: flex; flex-direction: column; justify-content: center; } }
