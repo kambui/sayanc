@@ -8,7 +8,7 @@
 .theme-pull.dragging .pull-hint { opacity: 0; }
 html[data-detective-theme="dark"] { color-scheme: dark; --paper: #080808; --ink: #eee; --muted: #b9bec4; }
 html[data-detective-theme="dark"] body { background: #080808; color: #eee; }
-.masthead { --header-surface: #f1f2f4; background: var(--header-surface); }
+.masthead { --header-surface: #e0e2e5; background: var(--header-surface); }
 .masthead::before { content: ""; position: absolute; inset: 0; left: calc((100% - 100vw) / 2); right: calc((100% - 100vw) / 2); background: var(--header-surface); z-index: -1; }
 html[data-detective-theme="dark"] .masthead { --header-surface: #252525; background: var(--header-surface); }
 html[data-detective-theme="dark"] .header-links > a,
@@ -30,3 +30,8 @@ html[data-detective-theme="dark"] .event-icon,
 html[data-detective-theme="dark"] .button { color: #212529; }
 html[data-detective-theme="dark"] footer { border-color: #333; }
 @media(max-width:760px) { .masthead .header-links { gap: 16px; } .theme-pull-slot { flex-basis: 36px; width: 36px; } }
+
+/* Keep navigation white in every interaction state in dark mode. */
+html[data-detective-theme="dark"] .masthead .header-links .nav-option,
+html[data-detective-theme="dark"] .masthead .header-links .nav-option:is(:hover, :focus-visible, :active),
+html[data-detective-theme="dark"] .masthead .projects-dropdown a { color: #fff !important; }
