@@ -4,12 +4,22 @@
   if (!host) return;
   const button = host.querySelector('button'), canvas = host.querySelector('canvas');
   const ctx = canvas.getContext('2d'), root = document.documentElement;
+  const slot = document.querySelector('.theme-pull-slot');
+  document.body.appendChild(host);
+  function placeChain() {
+    const rect = slot.getBoundingClientRect();
+    host.style.left = (rect.left + window.scrollX) + 'px';
+    host.style.top = (rect.top + window.scrollY) + 'px';
+  }
+  new ResizeObserver(placeChain).observe(document.querySelector('.masthead'));
+  window.addEventListener('resize', placeChain);
+  placeChain();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const texture = new Image();
   texture.src = 'images/detective/pull-chain.png';
   let loaded = false, frame = 0, last = 0, quiet = 0, remaining = 240;
-  let drag = null, target = {x: 90, y: 118};
-  const count = 13, length = 9;
+  let drag = null, target = {x: 90, y: 226};
+  const count = 25, length = 9;
   const nodes = Array.from({length: count}, (_, i) => ({x: 90, y: 10 + i * length, px: 90, py: 10 + i * length}));
   function setTheme(dark) {
     root.dataset.detectiveTheme = dark ? 'dark' : 'light';
@@ -20,7 +30,7 @@
   function toggle() { setTheme(root.dataset.detectiveTheme !== 'dark'); }
   try { setTheme(sessionStorage.getItem('detective-theme') === 'dark'); } catch (_) { setTheme(false); }
   function render() {
-    ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.clearRect(0, 0, 180, 300);
+    ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.clearRect(0, 0, 180, 420);
     ctx.strokeStyle = '#74603b'; ctx.lineWidth = 1.3; ctx.beginPath();
     nodes.forEach((n, i) => i ? ctx.lineTo(n.x, n.y) : ctx.moveTo(n.x, n.y)); ctx.stroke();
     for (const n of nodes) {
@@ -33,7 +43,7 @@
     else { ctx.fillStyle = '#a38a51'; ctx.fillRect(-10, 0, 20, 40); }
     ctx.restore();
     if (loaded) ctx.drawImage(texture, 471, 0, 141, 35, 72, 0, 36, 9);
-    button.style.transform = `translate(${end.x - 90}px, ${end.y - 118}px)`;
+    button.style.transform = `translate(${end.x - 90}px, ${end.y - 226}px)`;
   }
   function step(time) {
     frame = 0;
@@ -45,7 +55,7 @@
       energy += Math.abs(vx) + Math.abs(vy);
     }
     // Extra segment length represents the switch's short spring travel while pulled.
-    const stretch = drag ? Math.max(0, target.y - 118) / (count - 1) : 0;
+    const stretch = drag ? Math.max(0, target.y - 226) / (count - 1) : 0;
     for (let pass = 0; pass < 10; pass++) {
       nodes[0].x = 90; nodes[0].y = 10;
       if (drag) Object.assign(nodes[count - 1], target);
@@ -70,7 +80,7 @@
   button.addEventListener('pointermove', event => {
     if (!drag || event.pointerId !== drag.id) return;
     const dy = Math.max(0, Math.min(75, event.clientY - drag.y));
-    target = {x: 90 + Math.max(-60, Math.min(60, event.clientX - drag.x)), y: 118 + dy};
+    target = {x: 90 + Math.max(-60, Math.min(60, event.clientX - drag.x)), y: 226 + dy};
     drag.pull = dy;
     if (reduced.matches) { nodes[count-1].x = target.x; nodes[count-1].y = target.y; render(); } else wake();
   });
