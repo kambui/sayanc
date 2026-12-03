@@ -169,9 +169,14 @@ function spawnPlatform() {
     x+=platform.w*.72;surface-=62+Math.random()*12;
   }
 }
+function drawCrawl() {
+  const height=stage.clientHeight||497, textHeight=$('crawlText').offsetHeight||500;
+  const distance=height+20-(introTime/32)*(height+20+textHeight+height*.4);
+  $('crawlText').style.transform='translateY('+distance+'px) perspective(700px) rotateX(32deg)';
+}
 function beginIntro() {
   introTime=0; showScreen('crawl',null,'SKIP');overlay.style.background='#000';
-  $('crawl').hidden=false; syncAudio();
+  $('crawl').hidden=false; drawCrawl(); syncAudio();
 }
 function overlap(a,b) { return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
 function update(dt) {
@@ -225,7 +230,7 @@ function frame(now) {
   }
   if(state==='crawl') {
     introTime+=document.hidden?0:dt;
-    $('crawlText').style.transform='translateY('+(50-introTime*8)+'%) rotateX(58deg)';
+    drawCrawl();
     if(introTime>=32){$('crawl').hidden=true;start();}
   }
   if(state === 'playing') { update(dt); if(state === 'playing') animateSprite(Math.floor(elapsed/.09)%8,8); }
@@ -296,4 +301,3 @@ stage.tabIndex = -1; requestAnimationFrame(frame);
 // Request the preferred defaults; browser permission and autoplay rules still apply.
 syncAudio();
 $('mic').onclick();
-
