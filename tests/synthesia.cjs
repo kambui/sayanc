@@ -145,3 +145,11 @@ run("start();add('note',PX+20,FLOOR-50,32,35,'sprite point.png');update(0)");ass
 for(const [kind,sound] of [['skeleton','slash'],['monster','chomp']]){events.length=0;run(`start();addEnemy('${kind}',PX+20);update(0);attackEnemy(objects[0])`);assert.deepEqual(events,[sound]);}
 run('beginIntro();introTime=31.99;frame(20000)');assert.equal(run('state'),'playing','Crawl finishes into gameplay automatically');assert.ok(run('elapsed<.1'),'Intro does not consume the safe opening time');
 console.log('Passed: collection and one-shot impact audio triggers, automatic crawl transition.');
+try {
+ for(const [random,count] of [[0,1],[.4,2],[.9,3]]) {
+  Math.random=()=>random;run('start();spawnPlatform()');
+  assert.equal(run("objects.filter(o=>o.kind==='platform').length"),count);
+  assert.ok(run("objects.filter(o=>o.kind==='platform').every((p,i,a)=>!i||(a[i-1].y-p.y>=62&&a[i-1].y-p.y<=74&&p.x>a[i-1].x))"),'Steps ascend within jump height');
+ }
+} finally {Math.random=originalRandom;}
+console.log('Passed: randomized one-, two-, and three-platform ascending groups.');

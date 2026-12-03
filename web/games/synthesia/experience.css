@@ -5,8 +5,8 @@ header{background:#000}#stage{border:2px solid #f6e05e;border-radius:4px;width:m
 .music-credit{color:#c3c7ca;text-align:center;font-size:14px;margin:0 auto 20px;padding:0 16px}.music-credit a{color:#f6e05e}
 /* Conceal the obsolete footer baked into the menu artwork without changing its logo. */
 #overlay[data-screen="menu"]::before{background:linear-gradient(to bottom,transparent 82%,#080d24 86%);opacity:1}
-#crawl{position:absolute;inset:0;overflow:hidden;perspective:380px;background:#000;mask-image:linear-gradient(transparent,#000 15%,#000 95%,transparent)}
-#crawlText{position:absolute;top:30%;left:14%;width:72%;color:#f6e05e;font:600 clamp(14px,2.5cqw,25px)/1.8 'Segoe UI',sans-serif;text-align:center;transform-origin:50% 100%;will-change:transform}
+#crawl{position:absolute;inset:0;overflow:hidden;perspective:420px;perspective-origin:50% 15%;background:#000;mask-image:linear-gradient(transparent,#000 15%,#000 95%,transparent)}
+#crawlText{position:absolute;top:15%;left:10%;width:80%;color:#f6e05e;font:600 clamp(14px,2.5cqw,25px)/1.8 'Segoe UI',sans-serif;text-align:justify;letter-spacing:.04em;transform-origin:50% 100%;will-change:transform}
 #crawlText p{margin:0 0 3em}#overlay[data-screen="crawl"] #start{top:auto;bottom:3%;height:32px;font-size:12px;width:100px;opacity:.65}
 .game-reveal{animation:game-reveal 1s ease-out}@keyframes game-reveal{from{filter:brightness(0)}to{filter:brightness(1)}}
 .platform{background-repeat:no-repeat;z-index:2}
@@ -14,3 +14,4 @@ header{background:#000}#stage{border:2px solid #f6e05e;border-radius:4px;width:m
 @media(prefers-reduced-motion:reduce){.game-reveal{animation:none}#crawl{perspective:none}}
 body{isolation:isolate}
 #overlay[data-screen="crawl"] #start{left:auto;right:3%;top:3%;bottom:auto;transform:none}
+

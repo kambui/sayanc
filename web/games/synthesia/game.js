@@ -143,9 +143,9 @@ function spawnNote() {
   if(objects.some(o=>o.kind==='platform' && overlap(box,{x:o.x-48,y:o.y-40,w:o.w+96,h:o.h+80})))return;
   add('note', x, top, 32, 35, 'sprite point.png');
 }
-function spawnPlatform() {
+function spawnPlatformStep(x,surface) {
   const long=Math.random()<.5, width=long?260:180, height=long?46:47;
-  const o=add('platform',W+30,FLOOR-(82+Math.random()*23),width,height,'platform-'+(long?'long':'short')+'.png');
+  const o=add('platform',x,surface,width,height,'platform-'+(long?'long':'short')+'.png');
   // Crop transparent canvas in CSS, keeping the supplied PNG unchanged.
   o.el.style.objectFit='fill'; o.el.style.opacity='0';
   const face=document.createElement('div');face.className='sprite platform';stage.appendChild(face);o.el.remove();o.el=face;
@@ -159,6 +159,15 @@ function spawnPlatform() {
     hazard.platform=o;
   }
   for(const note of objects)if(note.kind==='note' && overlap(note,{x:o.x-40,y:o.y-40,w:o.w+80,h:o.h+80})){note.x=-100;note.el.remove();}
+}
+function spawnPlatform() {
+  const count=1+Math.floor(Math.random()*3);
+  let x=W+30, surface=FLOOR-(82+Math.random()*15);
+  for(let step=0;step<count;step++) {
+    const before=objects.length;spawnPlatformStep(x,surface);
+    const platform=objects[before];
+    x+=platform.w*.72;surface-=62+Math.random()*12;
+  }
 }
 function beginIntro() {
   introTime=0; showScreen('crawl',null,'SKIP');overlay.style.background='#000';
@@ -216,7 +225,7 @@ function frame(now) {
   }
   if(state==='crawl') {
     introTime+=document.hidden?0:dt;
-    $('crawlText').style.transform='translateY('+(100-introTime*8)+'%) rotateX(18deg)';
+    $('crawlText').style.transform='translateY('+(50-introTime*8)+'%) rotateX(58deg)';
     if(introTime>=32){$('crawl').hidden=true;start();}
   }
   if(state === 'playing') { update(dt); if(state === 'playing') animateSprite(Math.floor(elapsed/.09)%8,8); }
@@ -287,3 +296,4 @@ stage.tabIndex = -1; requestAnimationFrame(frame);
 // Request the preferred defaults; browser permission and autoplay rules still apply.
 syncAudio();
 $('mic').onclick();
+
