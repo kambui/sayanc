@@ -83,3 +83,25 @@ console.log('Passed: independent note spawning, ground and jump heights, obstacl
 assert.equal(run('NOTE_RATE'),.3);
 assert.ok(run('nextNoteDelay() >= .65/.3 && nextNoteDelay() <= 1.35/.3'));
 console.log('Passed: note frequency reduced by 70%, with reset timing preserved.');
+
+for (const kind of ['skeleton','monster']) {
+ run(`start(); spawnIn=100; noteSpawnIn=100; addEnemy('${kind}',PX+20); update(0)`);
+ assert.equal(run('state'),'dying',`${kind} contact kills player`);
+ assert.ok(run('objects[0].attacked'),`${kind} attacks on contact`);
+ assert.match(run('objects[0].el.src'),/attack/);
+ run(`start(); spawnIn=100; noteSpawnIn=100; y=FLOOR-SIZE-100; addEnemy('${kind}',PX+20); update(0)`);
+ assert.equal(run('state'),'playing',`Jump over ${kind} is safe`);
+ assert.ok(run('objects[0].attacked'),`${kind} attacks during jump-over`);
+ run('objects[0].x=600; y=FLOOR-SIZE; vy=0; update(1)');
+ assert.equal(run('objects[0].attackRemaining'),0);
+ assert.match(run('objects[0].el.src'),/idle|walk/);
+}
+run("start(); spawnIn=100; noteSpawnIn=100; addEnemy('skeleton',600); addEnemy('monster',700); update(.1)");
+assert.ok(Math.abs(run('objects[0].x')-(600-23.5))<1e-8,'Skeleton stays stationary in the scrolling world');
+assert.ok(Math.abs(run('objects[1].x')-(700-27.7))<1e-8,'Monster walks forward in addition to scrolling');
+assert.equal(run('ENEMIES.monster.height / ENEMIES.skeleton.height'),.7,'Monster is 30% smaller');
+run('pause()');assert.equal(elements.get('title').textContent,'PAUSED');
+const before=run('objects[1].x');run('frame(9999)');assert.equal(run('objects[1].x'),before,'Paused enemies do not move');
+run('start()');assert.equal(run('objects.length'),0,'Restart clears enemies');
+for(const name of ['skeleton-idle.gif','skeleton-attack-fixed.gif','blood-monster-walk.gif','blood-monster-attack.gif']) assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/'+name));
+console.log('Passed: enemy contact, safe jump-over attacks, animation reset, movement, scale, pause heading, restart and assets.');

@@ -23,7 +23,7 @@ function updateHighScore() {
 }
 const runSheet = 'assets/run_cycle_row_2-sheet.png', deathSheet = 'assets/sequence_7-sheet.png';
 // Preload both sheets so the first death never flashes an unloaded image.
-for (const src of [runSheet, deathSheet]) { const image = document.createElement('img'); image.src = src; }
+for (const src of [runSheet, deathSheet, ...['skeleton-idle.gif','skeleton-attack-fixed.gif','blood-monster-walk.gif','blood-monster-attack.gif'].map(name => 'assets/'+name)]) { const image = document.createElement('img'); image.src = src; }
 function animateSprite(index, count) { spriteFrame = index; player.style.backgroundPosition = `${index / (count - 1) * 100}% 0`; }
 function position(el, x, top, width, height) {
   el.style.left = `${x / W * 100}%`; el.style.top = `${top / 497 * 100}%`;
@@ -65,7 +65,7 @@ function finish() {
   syncAudio();
 }
 function pause() {
-  if (state === 'playing') showScreen('paused', null, 'CONTINUE');
+  if (state === 'playing') showScreen('paused', null, 'CONTINUE', 'PAUSED');
   else if (state === 'paused') { state = 'playing'; overlay.hidden = true; resumeMic(); }
   syncAudio();
 }
@@ -73,11 +73,35 @@ function add(kind, x, top, width, height, asset) {
   const el = document.createElement('img'); el.src = `assets/${asset}`; el.alt = ''; el.className = 'sprite'; stage.appendChild(el);
   // Anchor visible pixels, including the transparent bottom row of the tall spike.
   const bottomPadding = asset === 'obstacle--1.png' ? height / 46 : 0;
-  const o = {kind, x, y: top + (kind === 'spike' ? bottomPadding + 2 : 0), w: width, h: height, el, asset}; objects.push(o); position(el,x,o.y,width,height);
+  const o = {kind, x, y: top + (kind === 'spike' ? bottomPadding + 2 : 0), w: width, h: height, el, asset}; objects.push(o); position(el,x,o.y,width,height); return o;
+}
+const ENEMIES = {
+  skeleton: {idle:'skeleton-idle.gif',attack:'skeleton-attack-fixed.gif',height:54,width:30,scale:54/204,canvas:320,foot:268,center:160,walk:0,duration:.97},
+  monster: {idle:'blood-monster-walk.gif',attack:'blood-monster-attack.gif',height:54*.7,width:32,scale:(54*.7)/68,canvas:400,foot:232,center:192,walk:42,duration:.8}
+};
+function drawEnemy(o) {
+  const def=ENEMIES[o.kind], scale=def.scale;
+  // Preserve the source GIF canvas and anchor visible feet to the ground.
+  position(o.el,o.x+o.w/2-def.center*scale,FLOOR+2-def.foot*scale,def.canvas*scale,def.canvas*scale);
+}
+function addEnemy(kind,x=W+30) {
+  const def=ENEMIES[kind], o=add(kind,x,FLOOR-def.height,def.width,def.height,def.idle);
+  o.enemy=true; o.attacked=false; o.attackRemaining=0;
+  o.el.style.transform='scaleX(-1)'; o.el.style.imageRendering='pixelated';
+  drawEnemy(o); return o;
+}
+function attackEnemy(o) {
+  if(o.attacked)return;
+  o.attacked=true; o.attackRemaining=ENEMIES[o.kind].duration;
+  o.el.src='assets/'+ENEMIES[o.kind].attack;
 }
 function spawn() {
+  const choice=Math.random();
+  if(choice < .6) addEnemy(choice < .3 ? 'skeleton' : 'monster');
+  else {
   const tall = Math.random() > .5, h = tall ? 60 : 43, w = tall ? 30 : 42;
   add('spike', W + 30, FLOOR-h, w,h,tall ? 'obstacle--1.png' : 'obstacle--2.png');
+  }
   // Keep low notes clear of a newly generated obstacle's landing zone.
   for (const note of objects) {
     if (note.kind === 'note' && Math.abs(note.x - (W + 30)) < 100)
@@ -89,7 +113,7 @@ function spawnNote() {
   // The jump rises about 132px; the player can collect every height here.
   const ground = Math.random() < .45;
   let top = ground ? FLOOR - 35 : FLOOR - (85 + Math.random() * 80);
-  if (objects.some(o => o.kind === 'spike' && Math.abs(o.x - x) < 100))
+  if (objects.some(o => o.kind !== 'note' && Math.abs(o.x - x) < 100))
     top = Math.min(top, FLOOR - 155);
   add('note', x, top, 32, 35, 'sprite point.png');
 }
@@ -101,7 +125,20 @@ function update(dt) {
   noteSpawnIn -= dt; if (noteSpawnIn <= 0) { spawnNote(); noteSpawnIn = nextNoteDelay(); }
   const body = {x:PX+19,y:y+26,w:27,h:38};
   for (const o of objects) {
-    o.x -= speed*dt; position(o.el,o.x,o.y,o.w,o.h);
+    o.x -= (speed + (o.enemy && !o.attackRemaining ? ENEMIES[o.kind].walk : 0))*dt;
+    if(o.enemy) {
+      if(o.attackRemaining > 0) {
+        o.attackRemaining=Math.max(0,o.attackRemaining-dt);
+        if(!o.attackRemaining)o.el.src='assets/'+ENEMIES[o.kind].idle;
+      }
+      // Attack once as the player reaches the enemy, including a safe overhead jump.
+      if(body.x+body.w >= o.x && body.x <= o.x+o.w) attackEnemy(o);
+      drawEnemy(o);
+      const hit={x:o.x+4,y:o.y+4,w:o.w-8,h:o.h-4};
+      if(overlap(body,hit)){attackEnemy(o);finish();break;}
+      continue;
+    }
+    position(o.el,o.x,o.y,o.w,o.h);
     const inset = o.asset === 'obstacle--1.png' ? o.h * 24/46 : o.h * 3/33;
     const hit = o.kind === 'spike' ? {x:o.x+6,y:o.y+inset,w:o.w-12,h:o.h-inset} : o;
     if (overlap(body,hit)) {
