@@ -23,3 +23,23 @@
     });
   });
 })();
+
+// One accessible mobile menu on every portfolio page.
+(() => {
+ const header=document.querySelector('#header-nav > .container, .header-inner, .masthead');
+ const panel=document.querySelector('#navbarSupportedContent, .header-inner nav, .masthead .header-links');
+ if(!header || !panel)return;
+ header.classList.add('mobile-header');panel.classList.add('mobile-menu');panel.id='site-mobile-menu';
+ let toggle=header.querySelector('.navbar-toggler');
+ if(!toggle){toggle=document.createElement('button');header.insertBefore(toggle,panel);}
+ toggle.removeAttribute('data-bs-toggle');toggle.removeAttribute('data-bs-target');
+ toggle.className='mobile-menu-toggle';toggle.type='button';toggle.innerHTML='<span></span><span></span><span></span>';
+ toggle.setAttribute('aria-label','Open navigation');toggle.setAttribute('aria-controls',panel.id);toggle.setAttribute('aria-expanded','false');
+ const media=matchMedia('(max-width:991px)');
+ function close(){header.classList.remove('menu-open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open navigation');}
+ toggle.addEventListener('click',()=>{const open=toggle.getAttribute('aria-expanded')!=='true';header.classList.toggle('menu-open',open);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Close navigation':'Open navigation');});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape' && header.classList.contains('menu-open')){close();toggle.focus();}});
+ document.addEventListener('click',e=>{if(!header.contains(e.target))close();});
+ panel.addEventListener('click',e=>{if(e.target.closest('a'))close();});media.addEventListener('change',close);
+
+})();

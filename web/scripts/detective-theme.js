@@ -7,9 +7,10 @@
   const slot = document.querySelector('.theme-pull-slot');
   document.body.appendChild(host);
   function placeChain() {
-    const rect = slot.getBoundingClientRect();
-    host.style.left = (rect.left + window.scrollX) + 'px';
-    host.style.top = (rect.top + window.scrollY) + 'px';
+    const mobile = matchMedia('(max-width:991px)').matches;
+    const rect = (mobile ? document.querySelector('.masthead') : slot).getBoundingClientRect();
+    host.style.left = ((mobile ? rect.right - 44 : rect.left) + window.scrollX) + 'px';
+    host.style.top = ((mobile ? rect.bottom - 100 : rect.top) + window.scrollY) + 'px';
   }
   new ResizeObserver(placeChain).observe(document.querySelector('.masthead'));
   window.addEventListener('resize', placeChain);
@@ -29,7 +30,9 @@
     try { sessionStorage.setItem('detective-theme', dark ? 'dark' : 'light'); } catch (_) {}
   }
   function toggle() { setTheme(root.dataset.detectiveTheme !== 'dark'); }
-  try { setTheme(sessionStorage.getItem('detective-theme') === 'dark'); } catch (_) { setTheme(false); }
+  setTheme(false);
+  window.addEventListener('pagehide', () => setTheme(false));
+  window.addEventListener('pageshow', event => { if (event.persisted) setTheme(false); });
   function render() {
     ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.clearRect(0, 0, 180, 420);
     ctx.strokeStyle = '#74603b'; ctx.lineWidth = 1.3; ctx.beginPath();
