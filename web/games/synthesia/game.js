@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const stage = $('stage'), player = $('player'), overlay = $('overlay');
 const W = 818, FLOOR = 432, PX = 105, SIZE = 64;
-let groundDistance = 0;
+let groundDistance = 0, grounded = true, introTime = 0, platformIn = 6;
 // Keep 30% of the previous note frequency (70% fewer notes per minute).
 const NOTE_RATE = .3;
 function nextNoteDelay() { return (.65 + Math.random() * .7) / NOTE_RATE; }
@@ -29,7 +29,7 @@ function position(el, x, top, width, height) {
   el.style.left = `${x / W * 100}%`; el.style.top = `${top / 497 * 100}%`;
   el.style.width = `${width / W * 100}%`; el.style.height = `${height / 497 * 100}%`;
 }
-function jump() { if (state === 'playing' && y >= FLOOR - SIZE - .5 && vy === 0) { vy = -660; return true; } return false; }
+function jump() { if (state === 'playing' && grounded && vy === 0) { vy = -660; grounded = false; return true; } return false; }
 function resumeMic() {
   if (audioContext && audioContext.state !== 'running' && audioContext.state !== 'closed')
     audioContext.resume().catch(() => { $('micStatus').textContent = 'Tap the microphone to reconnect.'; });
@@ -38,14 +38,14 @@ function syncAudio() {
   $('music').setAttribute('aria-pressed', String(music));
   $('music').setAttribute('aria-label', music ? 'Mute music' : 'Play music');
   $('music').title = music ? 'Mute music' : 'Play music';
-  if (music) $('audio').play().catch(() => {});
-  else $('audio').pause();
+  GameAudio.setMusic(music, ['playing','paused'].includes(state) ? 'game' : ['dying','over'].includes(state) ? 'over' : 'intro');
 }
 function start() {
+  $('crawl').hidden=true;
   $('deathAudio').pause(); $('deathAudio').currentTime = 0;
   objects.forEach(o => o.el.remove()); objects = []; elapsed = 0; groundDistance = 0; score = 0;
-  y = FLOOR - SIZE; vy = 0; spawnIn = 1.4; noteSpawnIn = .6 / NOTE_RATE; state = 'playing'; voiceArmed = true; voiceCooldown = 0; resumeMic();
-  overlay.hidden = true; $('hud').hidden = false; deathTime = 0;
+  y = FLOOR - SIZE; vy = 0; grounded = true; platformIn = 6; spawnIn = 3; noteSpawnIn = .6 / NOTE_RATE; state = 'playing'; voiceArmed = true; voiceCooldown = 0; resumeMic();
+  overlay.hidden = true; stage.classList.remove('game-reveal'); void stage.offsetWidth; stage.classList.add('game-reveal'); $('hud').hidden = false; deathTime = 0;
   player.style.backgroundImage = `url('${runSheet}')`; player.style.backgroundSize = '800% 100%'; animateSprite(0,8);
   $('score').textContent = 'Score : 0';
   syncAudio(); stage.focus();
@@ -58,7 +58,7 @@ function showScreen(next, asset, button, title = '') {
 function finish() {
   if (state !== 'playing') return;
   $('deathAudio').currentTime = 0;
-  $('deathAudio').play().catch(() => {});
+  if(music) $('deathAudio').play().catch(() => {});
   state = 'dying'; deathTime = 0;
   player.style.backgroundImage = `url('${deathSheet}')`;
   player.style.backgroundSize = '1000% 100%'; animateSprite(0,10);
@@ -86,10 +86,10 @@ for(const [kind,def] of Object.entries(ENEMIES)) {
 function drawEnemy(o) {
   const def=ENEMIES[o.kind], scale=def.scale;
   // Preserve the source GIF canvas and anchor visible feet to the ground.
-  position(o.el,o.x+o.w/2-def.center*scale,FLOOR+2-def.foot*scale,def.canvas*scale,def.canvas*scale);
+  position(o.el,o.x+o.w/2-def.center*scale,o.y+o.h+2-def.foot*scale,def.canvas*scale,def.canvas*scale);
 }
-function addEnemy(kind,x=W+30) {
-  const def=ENEMIES[kind], o=add(kind,x,FLOOR-def.height,def.width,def.height,def.idle);
+function addEnemy(kind,x=W+30,surface=FLOOR) {
+  const def=ENEMIES[kind], o=add(kind,x,surface-def.height,def.width,def.height,def.idle);
   o.enemy=true; o.attacked=false; o.attackRemaining=0;
   o.el.style.transform='scaleX(-1)'; o.el.style.imageRendering='pixelated';
   drawEnemy(o); return o;
@@ -98,6 +98,7 @@ function attackEnemy(o) {
   if(o.attacked)return;
   o.attacked=true; o.attackRemaining=ENEMIES[o.kind].duration;
   o.el.src='assets/'+o.kind+'-attack-'+ENEMIES[o.kind].impact+'.png';
+  if(music) GameAudio.effect(o.kind==='skeleton'?'slash':'chomp');
 }
 function advanceEnemyAttack(o,dt) {
   if(o.attackRemaining<=0)return;
@@ -120,7 +121,7 @@ function updateEnemiesAfterDeath(dt) {
 }
 function spawn() {
   const choice=Math.random();
-  if(choice < .6) addEnemy(choice < .3 ? 'skeleton' : 'monster');
+  if(elapsed >= 21 && choice < (elapsed >= 30 ? .6 : .3)) addEnemy(elapsed >= 30 && choice >= .3 ? 'monster' : 'skeleton');
   else {
   const tall = Math.random() > .5, h = tall ? 60 : 43, w = tall ? 30 : 42;
   add('spike', W + 30, FLOOR-h, w,h,tall ? 'obstacle--1.png' : 'obstacle--2.png');
@@ -138,12 +139,43 @@ function spawnNote() {
   let top = ground ? FLOOR - 35 : FLOOR - (85 + Math.random() * 80);
   if (objects.some(o => o.kind !== 'note' && Math.abs(o.x - x) < 100))
     top = Math.min(top, FLOOR - 155);
+  const box={x,y:top,w:32,h:35};
+  if(objects.some(o=>o.kind==='platform' && overlap(box,{x:o.x-48,y:o.y-40,w:o.w+96,h:o.h+80})))return;
   add('note', x, top, 32, 35, 'sprite point.png');
+}
+function spawnPlatform() {
+  const long=Math.random()<.5, width=long?260:180, height=long?46:47;
+  const o=add('platform',W+30,FLOOR-(82+Math.random()*23),width,height,'platform-'+(long?'long':'short')+'.png');
+  // Crop transparent canvas in CSS, keeping the supplied PNG unchanged.
+  o.el.style.objectFit='fill'; o.el.style.opacity='0';
+  const face=document.createElement('div');face.className='sprite platform';stage.appendChild(face);o.el.remove();o.el=face;
+  face.style.backgroundImage='url(assets/'+o.asset+')';
+  face.style.backgroundSize=long?'113% 218%':'167% 214%';
+  face.style.backgroundPosition=long?'49.6% 52.8%':'49.9% 54%';
+  position(face,o.x,o.y,o.w,o.h);
+  if(Math.random()<.65) {
+    const x=o.x+width*.65;
+    const hazard=elapsed>=21 && Math.random()<.5 ? addEnemy('skeleton',x,o.y) : add('spike',x,o.y-35,28,35,'obstacle--2.png');
+    hazard.platform=o;
+  }
+  for(const note of objects)if(note.kind==='note' && overlap(note,{x:o.x-40,y:o.y-40,w:o.w+80,h:o.h+80})){note.x=-100;note.el.remove();}
+}
+function beginIntro() {
+  introTime=0; showScreen('crawl',null,'SKIP');overlay.style.background='#000';
+  $('crawl').hidden=false; syncAudio();
 }
 function overlap(a,b) { return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
 function update(dt) {
   elapsed += dt; const speed = runningSpeed(elapsed);
-  vy += 1650*dt; y = Math.min(FLOOR-SIZE,y+vy*dt); if (y === FLOOR-SIZE) vy = 0;
+  const previousFeet=y+SIZE;
+  vy += 1650*dt; y = Math.min(FLOOR-SIZE,y+vy*dt); grounded=y===FLOOR-SIZE;
+  if(grounded)vy=0;
+  // One-way surfaces: land only while descending across the upper edge.
+  for(const p of objects.filter(o=>o.kind==='platform')) {
+    const nextX=p.x-speed*dt;
+    if(vy>=0 && PX+46>nextX && PX+19<nextX+p.w && previousFeet<=p.y+1 && y+SIZE>=p.y){y=p.y-SIZE;vy=0;grounded=true;}
+  }
+  platformIn-=dt;if(platformIn<=0){spawnPlatform();platformIn=5+Math.random()*3;}
   spawnIn -= dt; if (spawnIn <= 0) { spawn(); spawnIn = 1.45 + Math.random()*.65; }
   noteSpawnIn -= dt; if (noteSpawnIn <= 0) { spawnNote(); noteSpawnIn = nextNoteDelay(); }
   const body = {x:PX+19,y:y+26,w:27,h:38};
@@ -159,11 +191,12 @@ function update(dt) {
       continue;
     }
     position(o.el,o.x,o.y,o.w,o.h);
+    if(o.kind==='platform')continue;
     const inset = o.asset === 'obstacle--1.png' ? o.h * 24/46 : o.h * 3/33;
     const hit = o.kind === 'spike' ? {x:o.x+6,y:o.y+inset,w:o.w-12,h:o.h-inset} : o;
     if (overlap(body,hit)) {
       if (o.kind === 'spike') { finish(); break; }
-      score++; updateHighScore(); $('score').textContent = `Score : ${score}`; o.x = -100; o.el.remove();
+      if(music)GameAudio.effect('collect'); score++; updateHighScore(); $('score').textContent = `Score : ${score}`; o.x = -100; o.el.remove();
     }
   }
   objects = objects.filter(o => { if(o.x+o.w<0){o.el.remove();return false;} return true; });
@@ -179,7 +212,12 @@ function frame(now) {
     $('meter').value = level;
     if(level < threshold*.65) voiceArmed = true;
     // Never consume a voice trigger in midair. Sustained sound can jump again on landing.
-    if(level > threshold && voiceCooldown === 0 && (voiceArmed || y >= FLOOR-SIZE-.5) && jump()) { voiceArmed = false; voiceCooldown = .3; }
+    if(level > threshold && voiceCooldown === 0 && (voiceArmed || grounded) && jump()) { voiceArmed = false; voiceCooldown = .3; }
+  }
+  if(state==='crawl') {
+    introTime+=document.hidden?0:dt;
+    $('crawlText').style.transform='translateY('+(100-introTime*8)+'%) rotateX(18deg)';
+    if(introTime>=32){$('crawl').hidden=true;start();}
   }
   if(state === 'playing') { update(dt); if(state === 'playing') animateSprite(Math.floor(elapsed/.09)%8,8); }
   else if(state === 'dying') {
@@ -219,18 +257,20 @@ $('mic').onclick = async () => {
   finally { micPending = false; $('mic').disabled = false; }
 };
 $('start').onclick = () => {
-  if(state === 'menu') showScreen('story','story.png','CONTINUE');
-  else if(state === 'story') showScreen('controls','controls.png','START');
+  GameAudio.unlock();
+  if(state === 'menu') beginIntro();
+  else if(state === 'crawl') { $('crawl').hidden=true; start(); }
   else if(state === 'paused') pause();
   else start();
 };
-$('quit').onclick = () => { stopMic(); $('audio').pause(); window.location.href = '/'; };
-stage.addEventListener('pointerdown', e => { resumeMic(); if(!e.target.closest('button') && state === 'playing') { e.preventDefault(); jump(); } });
+$('quit').onclick = () => { stopMic(); GameAudio.stop(); window.location.href = '/'; };
+stage.addEventListener('pointerdown', e => { GameAudio.unlock(); resumeMic(); if(!e.target.closest('button') && state === 'playing') { e.preventDefault(); jump(); } });
 $('music').onclick = () => { music = !music; $('music').setAttribute('aria-pressed',String(music)); syncAudio(); };
 document.addEventListener('keydown',e => {
-  if (music && $('audio').paused) syncAudio();
+  GameAudio.unlock(); syncAudio();
   if(e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.isContentEditable || e.target.matches('textarea,input:not([type="range"])')) return;
   resumeMic();
+  if(state==='crawl')return;
   if(e.code === 'KeyR' || e.key?.toLowerCase() === 'r') { e.preventDefault(); start(); return; }
   if(e.target.matches('input,button')) return;
   if(e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); jump(); }
@@ -238,7 +278,7 @@ document.addEventListener('keydown',e => {
 });
 // Remove button focus after mouse/touch actions so Space remains a jump control.
 document.querySelectorAll('button').forEach(b => b.addEventListener('click',e => { if(e.detail) b.blur(); }));
-document.addEventListener('pointerdown', () => { resumeMic(); if (music && $('audio').paused) syncAudio(); });
+document.addEventListener('pointerdown', () => { GameAudio.unlock(); resumeMic(); syncAudio(); });
 
 document.addEventListener('visibilitychange', () => { if(document.hidden && state === 'playing') pause(); else if(!document.hidden) resumeMic(); });
 window.addEventListener('pagehide',stopMic);

@@ -3,12 +3,11 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const elements = new Map();
 const handlers = {};
-function el() { return {style:{},value:10,textContent:'',hidden:false,disabled:false,addEventListener(){},setAttribute(){},focus(){},blur(){},remove(){},appendChild(){},pause(){},play(){return Promise.resolve();}}; }
-const context = vm.createContext({document:{getElementById(id){if(!elements.has(id))elements.set(id,el());return elements.get(id);},createElement:el,addEventListener(name,fn){handlers[name]=fn;},querySelectorAll(){return [];}},window:{addEventListener(){}},localStorage:{getItem(){return null;},setItem(){}},navigator:{},requestAnimationFrame(){},Float32Array,Math});
+function el() { return {classList:{remove(){},add(){}},style:{},value:10,textContent:'',hidden:false,disabled:false,addEventListener(){},setAttribute(){},focus(){},blur(){},remove(){},appendChild(){},pause(){},play(){return Promise.resolve();}}; }
+const context = vm.createContext({GameAudio:{setMusic(){},unlock(){},effect(){},stop(){}},document:{getElementById(id){if(!elements.has(id))elements.set(id,el());return elements.get(id);},createElement:el,addEventListener(name,fn){handlers[name]=fn;},querySelectorAll(){return [];}},window:{addEventListener(){}},localStorage:{getItem(){return null;},setItem(){}},navigator:{},requestAnimationFrame(){},Float32Array,Math});
 vm.runInContext(fs.readFileSync(__dirname+'/../web/games/synthesia/game.js','utf8'),context);
 const run = code => vm.runInContext(code,context);
-elements.get('start').onclick(); assert.equal(run('state'),'story'); assert.match(elements.get('overlay').style.background,/story.png/);
-elements.get('start').onclick(); assert.equal(run('state'),'controls'); assert.match(elements.get('overlay').style.background,/controls.png/);
+elements.get('start').onclick(); assert.equal(run('state'),'crawl'); assert.equal(elements.get('overlay').style.background,'#000');
 elements.get('start').onclick(); assert.equal(run('state'),'playing');
 run('jump(); update(.016)'); assert.ok(run('y < FLOOR-SIZE'));
 run('pause()'); assert.equal(run('state'),'paused'); run('pause()'); assert.equal(run('state'),'playing');
@@ -29,7 +28,7 @@ assert.equal(run('y'),run('FLOOR-SIZE'));
 assert.ok(Math.abs(parseFloat(elements.get('player').style.top)*497/100 + 54 - 434)<.001,'visible feet meet the ground');
 run('samples=new Float32Array(1024); analyser={getFloatTimeDomainData(buffer){buffer.fill(.2)}}; start(); frame(2033)');
 assert.ok(run('vy<0'),'voice triggers jump');
-run('y=FLOOR-SIZE; vy=0; voiceCooldown=0; voiceArmed=false; frame(2066)');
+run('y=FLOOR-SIZE; grounded=true; vy=0; voiceCooldown=0; voiceArmed=false; frame(2066)');
 assert.ok(run('vy<0'),'sustained voice works after landing');
 run('analyser=null; samples=null');
 for(const match of html.matchAll(/(?:src|url)\(?[="']+(assets\/[^"')]+)/g)) assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/'+match[1]),match[1]);
@@ -120,3 +119,29 @@ for(const kind of ['skeleton','monster']) {
  else assert.equal(run('objects[0].x'),125,'Skeleton stays idle');
 }
 console.log('Passed: immediate impact frames, one-shot recovery after death, idle reset, and monster exit.');
+// Platform landing, jump-through, spawn phases, and sound-trigger regressions.
+run('start();spawnIn=100;noteSpawnIn=100;platformIn=100');
+run("add('platform',PX,330,180,45,'platform-short.png');y=260;vy=100;update(.05)");
+assert.equal(run('y+SIZE'),330,'Descending feet land on elevated surface');
+assert.ok(run('grounded'));assert.ok(run('jump()'),'Can jump again from a platform');
+run("start();spawnIn=100;noteSpawnIn=100;platformIn=100;add('platform',PX,330,180,45,'platform-short.png');jump();update(.05)");
+assert.ok(run('vy<0'),'Can rise through a platform');
+run('start();update(2.9)');assert.equal(run("objects.filter(o=>o.kind!=='note').length"),0,'First three seconds are safe');
+try {
+ Math.random=()=>.4;
+ run('start();elapsed=20;spawn()');assert.equal(run('objects[0].kind'),'spike');
+ Math.random=()=>.1;
+ run('start();elapsed=21;spawn()');assert.equal(run('objects[0].kind'),'skeleton');
+ Math.random=()=>.4;
+ run('start();elapsed=29.9;spawn()');assert.equal(run('objects[0].kind'),'spike');
+ run('start();elapsed=30;spawn()');assert.equal(run('objects[0].kind'),'monster');
+ run('start();elapsed=35;spawnPlatform()');assert.ok(run('objects[0].y<FLOOR-80'));
+ assert.ok(run("objects.every(o=>['platform','spike','skeleton'].includes(o.kind))"));
+ run('spawnNote()');assert.ok(run("!objects.some(n=>n.kind==='note' && objects.some(p=>p.kind==='platform' && overlap(n,p)))"));
+} finally {Math.random=originalRandom;}
+console.log('Passed: platform landing/jump-through, platform hazards, note clearance, and 3/21/30-second spawn stages.');
+const events=[];context.GameAudio.effect=name=>events.push(name);
+run("start();add('note',PX+20,FLOOR-50,32,35,'sprite point.png');update(0)");assert.equal(events.pop(),'collect');
+for(const [kind,sound] of [['skeleton','slash'],['monster','chomp']]){events.length=0;run(`start();addEnemy('${kind}',PX+20);update(0);attackEnemy(objects[0])`);assert.deepEqual(events,[sound]);}
+run('beginIntro();introTime=31.99;frame(20000)');assert.equal(run('state'),'playing','Crawl finishes into gameplay automatically');assert.ok(run('elapsed<.1'),'Intro does not consume the safe opening time');
+console.log('Passed: collection and one-shot impact audio triggers, automatic crawl transition.');
