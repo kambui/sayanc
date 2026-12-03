@@ -59,3 +59,23 @@ let deathPlays=0; elements.get('deathAudio').play=()=>{deathPlays++;return Promi
 run('start(); finish(); finish()');assert.equal(deathPlays,1,'Death audio plays once per collision');
 run('start(); finish()');assert.equal(deathPlays,2,'Death audio plays on subsequent runs');
 console.log('Passed: death sound once per death and replay on next run.');
+
+// Collectibles use their own timer and span ground and reachable jump heights.
+run('start(); spawn()');
+assert.equal(run("objects.filter(o=>o.kind==='note').length"),0,'Obstacles no longer create notes');
+run('start(); update(.61)');
+assert.equal(run("objects.filter(o=>o.kind==='note').length"),1,'Notes spawn before the first obstacle');
+assert.equal(run("objects.filter(o=>o.kind==='spike').length"),0);
+const originalRandom = Math.random;
+try {
+ Math.random=()=>0;run('start(); spawnNote()');
+ assert.equal(run('objects[0].y'),run('FLOOR-35'),'Ground-level note');
+ Math.random=()=>.999;run('start(); spawnNote()');
+ assert.ok(run('objects[0].y >= FLOOR-165 && objects[0].y < FLOOR-85'),'Reachable jump-height note');
+ Math.random=()=>0;run('start(); spawnNote(); spawn()');
+ assert.ok(run("objects.find(o=>o.kind==='note').y<=FLOOR-155"),'Future obstacles clear low notes');
+ run('start(); spawn(); spawnNote()');
+ assert.ok(run("objects.find(o=>o.kind==='note').y<=FLOOR-155"),'New notes clear existing obstacles');
+} finally { Math.random=originalRandom; }
+run('start()');assert.equal(run('noteSpawnIn'),.6,'Restart resets note timer');
+console.log('Passed: independent note spawning, ground and jump heights, obstacle clearance, restart.');

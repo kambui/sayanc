@@ -5,7 +5,7 @@ const W = 818, FLOOR = 432, PX = 105, SIZE = 64;
 let groundDistance = 0;
 function runningSpeed(seconds) { return 235 * Math.pow(1.1, Math.floor(seconds / 30)); }
 let state = 'menu', elapsed = 0, score = 0, y = FLOOR - SIZE, vy = 0, deathTime = 0;
-let objects = [], spawnIn = 1.4, last = 0, music = true, analyser, micStream, audioContext, micSource, samples, voiceArmed = true, micPending = false, spriteFrame = 0, voiceCooldown = 0;
+let objects = [], spawnIn = 1.4, noteSpawnIn = .6, last = 0, music = true, analyser, micStream, audioContext, micSource, samples, voiceArmed = true, micPending = false, spriteFrame = 0, voiceCooldown = 0;
 let highScore = 0;
 try {
   const saved = Number(localStorage.getItem('synthesia-high-score'));
@@ -41,7 +41,7 @@ function syncAudio() {
 function start() {
   $('deathAudio').pause(); $('deathAudio').currentTime = 0;
   objects.forEach(o => o.el.remove()); objects = []; elapsed = 0; groundDistance = 0; score = 0;
-  y = FLOOR - SIZE; vy = 0; spawnIn = 1.4; state = 'playing'; voiceArmed = true; voiceCooldown = 0; resumeMic();
+  y = FLOOR - SIZE; vy = 0; spawnIn = 1.4; noteSpawnIn = .6; state = 'playing'; voiceArmed = true; voiceCooldown = 0; resumeMic();
   overlay.hidden = true; $('hud').hidden = false; deathTime = 0;
   player.style.backgroundImage = `url('${runSheet}')`; player.style.backgroundSize = '800% 100%'; animateSprite(0,8);
   $('score').textContent = 'Score : 0';
@@ -75,13 +75,27 @@ function add(kind, x, top, width, height, asset) {
 function spawn() {
   const tall = Math.random() > .5, h = tall ? 60 : 43, w = tall ? 30 : 42;
   add('spike', W + 30, FLOOR-h, w,h,tall ? 'obstacle--1.png' : 'obstacle--2.png');
-  add('note', W + 35, FLOOR-155, 32,35,'sprite point.png');
+  // Keep low notes clear of a newly generated obstacle's landing zone.
+  for (const note of objects) {
+    if (note.kind === 'note' && Math.abs(note.x - (W + 30)) < 100)
+      note.y = Math.min(note.y, FLOOR - 155);
+  }
+}
+function spawnNote() {
+  const x = W + 30;
+  // The jump rises about 132px; the player can collect every height here.
+  const ground = Math.random() < .45;
+  let top = ground ? FLOOR - 35 : FLOOR - (85 + Math.random() * 80);
+  if (objects.some(o => o.kind === 'spike' && Math.abs(o.x - x) < 100))
+    top = Math.min(top, FLOOR - 155);
+  add('note', x, top, 32, 35, 'sprite point.png');
 }
 function overlap(a,b) { return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
 function update(dt) {
   elapsed += dt; const speed = runningSpeed(elapsed);
   vy += 1650*dt; y = Math.min(FLOOR-SIZE,y+vy*dt); if (y === FLOOR-SIZE) vy = 0;
   spawnIn -= dt; if (spawnIn <= 0) { spawn(); spawnIn = 1.45 + Math.random()*.65; }
+  noteSpawnIn -= dt; if (noteSpawnIn <= 0) { spawnNote(); noteSpawnIn = .65 + Math.random() * .7; }
   const body = {x:PX+19,y:y+26,w:27,h:38};
   for (const o of objects) {
     o.x -= speed*dt; position(o.el,o.x,o.y,o.w,o.h);
