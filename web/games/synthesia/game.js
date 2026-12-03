@@ -76,8 +76,8 @@ function add(kind, x, top, width, height, asset) {
   const o = {kind, x, y: top + (kind === 'spike' ? bottomPadding + 2 : 0), w: width, h: height, el, asset}; objects.push(o); position(el,x,o.y,width,height); return o;
 }
 const ENEMIES = {
-  skeleton: {idle:'skeleton-idle.gif',attack:'skeleton-attack-fixed.gif',height:54,width:30,scale:54/204,canvas:320,foot:268,center:160,walk:0,duration:.97},
-  monster: {idle:'blood-monster-walk.gif',attack:'blood-monster-attack.gif',height:54*.7,width:32,scale:(54*.7)/68,canvas:400,foot:232,center:192,walk:42,duration:.8}
+  skeleton: {idle:'skeleton-idle.gif',attack:'skeleton-attack-fixed.gif',height:40,width:26,scale:40/204,canvas:320,foot:268,center:160,walk:0,duration:.97},
+  monster: {idle:'blood-monster-walk.gif',attack:'blood-monster-attack.gif',height:40*.7,width:26,scale:(40*.7)/68,canvas:400,foot:232,center:192,walk:42,duration:.8}
 };
 function drawEnemy(o) {
   const def=ENEMIES[o.kind], scale=def.scale;
