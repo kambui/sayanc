@@ -105,3 +105,18 @@ const before=run('objects[1].x');run('frame(9999)');assert.equal(run('objects[1]
 run('start()');assert.equal(run('objects.length'),0,'Restart clears enemies');
 for(const name of ['skeleton-idle.gif','skeleton-attack-fixed.gif','blood-monster-walk.gif','blood-monster-attack.gif']) assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/'+name));
 console.log('Passed: enemy contact, safe jump-over attacks, animation reset, movement, scale, pause heading, restart and assets.');
+
+for(const kind of ['skeleton','monster']) {
+ run(`start();addEnemy('${kind}',PX+20);update(0)`);
+ assert.match(run('objects[0].el.src'),new RegExp(kind+'-attack-4.png$'),'Immediate impact frame on contact');
+ run('updateEnemiesAfterDeath(.15)');
+ assert.ok(run('objects[0].attackRemaining>0'),'Recovery plays after impact');
+ run('updateEnemiesAfterDeath(1)');
+ assert.equal(run('objects[0].attackRemaining'),0,'Attack ends even after death');
+ assert.match(run('objects[0].el.src'),/idle|walk/,'Default animation resumes');
+ run('attackEnemy(objects[0])');
+ assert.equal(run('objects[0].attackRemaining'),0,'Attack cannot repeat');
+ if(kind==='monster') {run('updateEnemiesAfterDeath(10)');assert.equal(run('objects.length'),0,'Monster walks offscreen after death');}
+ else assert.equal(run('objects[0].x'),125,'Skeleton stays idle');
+}
+console.log('Passed: immediate impact frames, one-shot recovery after death, idle reset, and monster exit.');

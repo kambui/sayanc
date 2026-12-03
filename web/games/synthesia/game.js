@@ -76,9 +76,13 @@ function add(kind, x, top, width, height, asset) {
   const o = {kind, x, y: top + (kind === 'spike' ? bottomPadding + 2 : 0), w: width, h: height, el, asset}; objects.push(o); position(el,x,o.y,width,height); return o;
 }
 const ENEMIES = {
-  skeleton: {idle:'skeleton-idle.gif',attack:'skeleton-attack-fixed.gif',height:40,width:26,scale:40/204,canvas:320,foot:268,center:160,walk:0,duration:.97},
-  monster: {idle:'blood-monster-walk.gif',attack:'blood-monster-attack.gif',height:40*.7,width:26,scale:(40*.7)/68,canvas:400,foot:232,center:192,walk:42,duration:.8}
+  skeleton: {idle:'skeleton-idle.gif',attack:'skeleton-attack-fixed.gif',height:40,width:26,scale:40/204,canvas:320,foot:268,center:160,walk:0,duration:.42,impact:4,frames:[.08,.12,.12,.10]},
+  monster: {idle:'blood-monster-walk.gif',attack:'blood-monster-attack.gif',height:40*.7,width:26,scale:(40*.7)/68,canvas:400,foot:232,center:192,walk:42,duration:.3,impact:4,frames:[.10,.10,.10]}
 };
+// Preload exact impact/recovery frames so contact never waits for GIF wind-up.
+for(const [kind,def] of Object.entries(ENEMIES)) {
+  def.frames.forEach((_,i)=>{const img=document.createElement('img');img.src='assets/'+kind+'-attack-'+(def.impact+i)+'.png';});
+}
 function drawEnemy(o) {
   const def=ENEMIES[o.kind], scale=def.scale;
   // Preserve the source GIF canvas and anchor visible feet to the ground.
@@ -93,7 +97,26 @@ function addEnemy(kind,x=W+30) {
 function attackEnemy(o) {
   if(o.attacked)return;
   o.attacked=true; o.attackRemaining=ENEMIES[o.kind].duration;
-  o.el.src='assets/'+ENEMIES[o.kind].attack;
+  o.el.src='assets/'+o.kind+'-attack-'+ENEMIES[o.kind].impact+'.png';
+}
+function advanceEnemyAttack(o,dt) {
+  if(o.attackRemaining<=0)return;
+  const def=ENEMIES[o.kind];
+  o.attackRemaining=Math.max(0,o.attackRemaining-dt);
+  if(!o.attackRemaining){o.el.src='assets/'+def.idle;return;}
+  let time=def.duration-o.attackRemaining,index=0;
+  while(index<def.frames.length-1 && time>=def.frames[index]){time-=def.frames[index];index++;}
+  const src='assets/'+o.kind+'-attack-'+(def.impact+index)+'.png';
+  if(!o.el.src.endsWith(src))o.el.src=src;
+}
+function updateEnemiesAfterDeath(dt) {
+  for(const o of objects) {
+    if(!o.enemy)continue;
+    advanceEnemyAttack(o,dt);
+    if(!o.attackRemaining)o.x-=ENEMIES[o.kind].walk*dt;
+    drawEnemy(o);
+  }
+  objects=objects.filter(o=>{if(o.enemy && o.x+o.w<0){o.el.remove();return false;}return true;});
 }
 function spawn() {
   const choice=Math.random();
@@ -127,10 +150,7 @@ function update(dt) {
   for (const o of objects) {
     o.x -= (speed + (o.enemy && !o.attackRemaining ? ENEMIES[o.kind].walk : 0))*dt;
     if(o.enemy) {
-      if(o.attackRemaining > 0) {
-        o.attackRemaining=Math.max(0,o.attackRemaining-dt);
-        if(!o.attackRemaining)o.el.src='assets/'+ENEMIES[o.kind].idle;
-      }
+      advanceEnemyAttack(o,dt);
       // Attack once as the player reaches the enemy, including a safe overhead jump.
       if(body.x+body.w >= o.x && body.x <= o.x+o.w) attackEnemy(o);
       drawEnemy(o);
@@ -166,6 +186,7 @@ function frame(now) {
     deathTime += dt; animateSprite(Math.min(9,Math.floor(deathTime/.1)),10);
     if(deathTime >= 1.2) showScreen('over', null, 'NEW GAME', 'GAME OVER');
   }
+  if(state === 'dying' || state === 'over') updateEnemiesAfterDeath(dt);
   // The 32px running frames have 5–6 transparent rows below the feet.
   const footPadding = state === 'dying' || state === 'over' ? 10 : ([2,6].includes(spriteFrame) ? 12 : 10);
   position(player,PX,y + footPadding + 2,SIZE,SIZE); requestAnimationFrame(frame);
