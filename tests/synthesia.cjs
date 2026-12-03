@@ -63,8 +63,8 @@ console.log('Passed: death sound once per death and replay on next run.');
 // Collectibles use their own timer and span ground and reachable jump heights.
 run('start(); spawn()');
 assert.equal(run("objects.filter(o=>o.kind==='note').length"),0,'Obstacles no longer create notes');
-run('start(); update(.61)');
-assert.equal(run("objects.filter(o=>o.kind==='note').length"),1,'Notes spawn before the first obstacle');
+run('start(); spawnIn=10; update(2.01)');
+assert.equal(run("objects.filter(o=>o.kind==='note').length"),1,'Notes spawn on their independent timer');
 assert.equal(run("objects.filter(o=>o.kind==='spike').length"),0);
 const originalRandom = Math.random;
 try {
@@ -77,5 +77,9 @@ try {
  run('start(); spawn(); spawnNote()');
  assert.ok(run("objects.find(o=>o.kind==='note').y<=FLOOR-155"),'New notes clear existing obstacles');
 } finally { Math.random=originalRandom; }
-run('start()');assert.equal(run('noteSpawnIn'),.6,'Restart resets note timer');
+run('start()');assert.equal(run('noteSpawnIn'),2,'Restart resets note timer');
 console.log('Passed: independent note spawning, ground and jump heights, obstacle clearance, restart.');
+
+assert.equal(run('NOTE_RATE'),.3);
+assert.ok(run('nextNoteDelay() >= .65/.3 && nextNoteDelay() <= 1.35/.3'));
+console.log('Passed: note frequency reduced by 70%, with reset timing preserved.');

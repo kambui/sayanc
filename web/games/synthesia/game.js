@@ -3,9 +3,12 @@ const $ = id => document.getElementById(id);
 const stage = $('stage'), player = $('player'), overlay = $('overlay');
 const W = 818, FLOOR = 432, PX = 105, SIZE = 64;
 let groundDistance = 0;
+// Keep 30% of the previous note frequency (70% fewer notes per minute).
+const NOTE_RATE = .3;
+function nextNoteDelay() { return (.65 + Math.random() * .7) / NOTE_RATE; }
 function runningSpeed(seconds) { return 235 * Math.pow(1.1, Math.floor(seconds / 30)); }
 let state = 'menu', elapsed = 0, score = 0, y = FLOOR - SIZE, vy = 0, deathTime = 0;
-let objects = [], spawnIn = 1.4, noteSpawnIn = .6, last = 0, music = true, analyser, micStream, audioContext, micSource, samples, voiceArmed = true, micPending = false, spriteFrame = 0, voiceCooldown = 0;
+let objects = [], spawnIn = 1.4, noteSpawnIn = .6 / NOTE_RATE, last = 0, music = true, analyser, micStream, audioContext, micSource, samples, voiceArmed = true, micPending = false, spriteFrame = 0, voiceCooldown = 0;
 let highScore = 0;
 try {
   const saved = Number(localStorage.getItem('synthesia-high-score'));
@@ -41,7 +44,7 @@ function syncAudio() {
 function start() {
   $('deathAudio').pause(); $('deathAudio').currentTime = 0;
   objects.forEach(o => o.el.remove()); objects = []; elapsed = 0; groundDistance = 0; score = 0;
-  y = FLOOR - SIZE; vy = 0; spawnIn = 1.4; noteSpawnIn = .6; state = 'playing'; voiceArmed = true; voiceCooldown = 0; resumeMic();
+  y = FLOOR - SIZE; vy = 0; spawnIn = 1.4; noteSpawnIn = .6 / NOTE_RATE; state = 'playing'; voiceArmed = true; voiceCooldown = 0; resumeMic();
   overlay.hidden = true; $('hud').hidden = false; deathTime = 0;
   player.style.backgroundImage = `url('${runSheet}')`; player.style.backgroundSize = '800% 100%'; animateSprite(0,8);
   $('score').textContent = 'Score : 0';
@@ -95,7 +98,7 @@ function update(dt) {
   elapsed += dt; const speed = runningSpeed(elapsed);
   vy += 1650*dt; y = Math.min(FLOOR-SIZE,y+vy*dt); if (y === FLOOR-SIZE) vy = 0;
   spawnIn -= dt; if (spawnIn <= 0) { spawn(); spawnIn = 1.45 + Math.random()*.65; }
-  noteSpawnIn -= dt; if (noteSpawnIn <= 0) { spawnNote(); noteSpawnIn = .65 + Math.random() * .7; }
+  noteSpawnIn -= dt; if (noteSpawnIn <= 0) { spawnNote(); noteSpawnIn = nextNoteDelay(); }
   const body = {x:PX+19,y:y+26,w:27,h:38};
   for (const o of objects) {
     o.x -= speed*dt; position(o.el,o.x,o.y,o.w,o.h);
