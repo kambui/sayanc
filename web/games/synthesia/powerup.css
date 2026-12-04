@@ -1,4 +1,4 @@
-.guitar-pickup{background:url('assets/guitar-pickup.png') center/contain no-repeat;filter:drop-shadow(0 0 4px #a9eaff)}
+.guitar-pickup{background:url('assets/guitar-pickup.png') center/contain no-repeat}
 .guitar-pickup:after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff 49%,transparent 63%);background-size:300% 100%;mask:url('assets/guitar-pickup.png') center/contain no-repeat;animation:guitar-shine 2s linear infinite}
 @keyframes guitar-shine{from{background-position:140% 0}to{background-position:-40% 0}}
 #stage.guitar-flash:after{content:'';position:absolute;inset:0;z-index:6;pointer-events:none;background:#d9f7ff;animation:guitar-flash .3s ease-out forwards}

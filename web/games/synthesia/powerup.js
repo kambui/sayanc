@@ -1,9 +1,9 @@
 // Guitar combat uses simulation time, so pausing also pauses its duration,
 // cooldown, projectiles and defeat animations.
-let guitarTime=0,guitarCooldown=0,guitarAttackTime=0,guitarSpawnIn=12,strumBag=[];
+let guitarTime=0,guitarCooldown=0,guitarAttackTime=0,guitarSpawnIn=21,strumBag=[];
 const GUITAR_ASSETS=['guitar-run-sheet.png','guitar-attack-sheet.png','guitar-pickup.png','frost-spiral-sheet.png','frost-impact-sheet.png','skeleton-collapse-sheet.png','monster-collapse-sheet.png'];
 for(const name of GUITAR_ASSETS){const img=document.createElement('img');img.src='assets/'+name;}
-function resetGuitar(){guitarTime=0;guitarCooldown=0;guitarAttackTime=0;guitarSpawnIn=12;stage.classList.remove('guitar-flash');$('powerStatus').hidden=true;}
+function resetGuitar(){guitarTime=0;guitarCooldown=0;guitarAttackTime=0;guitarSpawnIn=21;stage.classList.remove('guitar-flash');$('powerStatus').hidden=true;}
 function flashGuitar(){stage.classList.remove('guitar-flash');void stage.offsetWidth;stage.classList.add('guitar-flash');}
 function collectGuitar(){
  guitarTime=15;guitarCooldown=0;guitarAttackTime=0;
@@ -11,10 +11,17 @@ function collectGuitar(){
  if(music)GameAudio.effect('guitarPickup');
 }
 function spawnGuitar(){
- if(guitarTime>0||objects.some(o=>o.kind==='guitar'))return false;
- const box={x:W+30,y:FLOOR-48,w:36,h:38};
- if(objects.some(o=>(o.enemy||o.kind==='spike'||o.kind==='platform'||o.kind==='note')&&o.x+o.w>W-100))return false;
- const o=add('guitar',box.x,box.y,box.w,box.h,'guitar-pickup.png');
+ if(elapsed<21||guitarTime>0||objects.some(o=>o.kind==='guitar'))return false;
+ // Choose an offscreen, reachable surface; do not pop a pickup into view.
+ const platforms=objects.filter(o=>o.kind==='platform'&&o.x+o.w>W+90&&o.x<W+300);
+ const spots=platforms.map(p=>({x:Math.max(W+30,p.x+24),y:p.y-46,w:36,h:38,platform:p}));
+ if(!objects.some(o=>o.kind==='platform'&&o.x+o.w>W-100))spots.push({x:W+30,y:FLOOR-48,w:36,h:38});
+ const safe=spots.filter(box=>(!box.platform||box.x+box.w+24<=box.platform.x+box.platform.w)&&!objects.some(o=>o!==box.platform&&(o.enemy||['spike','note','platform'].includes(o.kind))&&overlap({x:box.x-60,y:box.y-10,w:box.w+120,h:box.h+20},o)));
+ if(!safe.length)return false;
+ // Keep 60% of eligible opportunities; a failed roll consumes the full interval.
+ if(Math.random()>=.6)return 'skipped';
+ const box=safe[Math.floor(Math.random()*safe.length)];
+ const o=add('guitar',box.x,box.y,box.w,box.h,'guitar-pickup.png');o.platform=box.platform;
  const el=document.createElement('div');el.className='sprite guitar-pickup';o.el.remove();o.el=el;stage.appendChild(el);position(el,o.x,o.y,o.w,o.h);return true;
 }
 function sheetObject(kind,x,top,w,h,asset,frames){
@@ -49,8 +56,8 @@ function defeatEnemy(o){
  o.defeated=true;o.enemy=false;o.deathAge=0;o.fallSpeed=70;o.attackRemaining=0;o.el.style.filter='';
  sheetObject('frostBurst',o.x+o.w/2-32,o.y+o.h/2-32,64,64,'frost-impact-sheet.png',10);
  for(let i=0;i<7;i++){
-  const n=add('blueNote',o.x+o.w/2,o.y+o.h/2,12,16,'sprite point.png');
-  n.age=0;n.vx=Math.cos(i/7*Math.PI*2)*85;n.vy=Math.sin(i/7*Math.PI*2)*85-35;
+  const n=add('blueNote',o.x+o.w/2-12,o.y+o.h/2-16,24,32,'sprite point.png');
+  n.age=0;n.vx=Math.cos(i/7*Math.PI*2)*125;n.vy=Math.sin(i/7*Math.PI*2)*125-35;
   n.el.style.filter='brightness(0) saturate(100%) invert(79%) sepia(60%) saturate(1100%) hue-rotate(155deg)';
  }
  if(o.kind==='eye')return;
@@ -83,7 +90,7 @@ function tickGuitarEffects(dt,speed){
   }else if(o.kind==='frostBurst'){
    o.age+=dt;o.x-=speed*dt;o.el.style.backgroundPosition=`${Math.min(9,Math.floor(o.age/.06))/9*100}% 0`;position(o.el,o.x,o.y,o.w,o.h);if(o.age>=.6){o.el.remove();o.x=-200;}
   }else if(o.kind==='blueNote'){
-   o.age+=dt;o.x+=(o.vx-speed)*dt;o.y+=o.vy*dt;o.vy+=100*dt;o.el.style.opacity=String(Math.max(0,1-o.age/.7));position(o.el,o.x,o.y,o.w,o.h);if(o.age>=.7){o.el.remove();o.x=-200;}
+   o.age+=dt;o.x+=(o.vx-speed)*dt;o.y+=o.vy*dt;o.vy+=100*dt;o.el.style.opacity=String(Math.max(0,1-o.age/1.1));position(o.el,o.x,o.y,o.w,o.h);if(o.age>=1.1){o.el.remove();o.x=-200;}
   }
  }
  objects=objects.filter(o=>o.x+o.w>=0);

@@ -261,3 +261,20 @@ run('tickGuitar(.1);tickGuitar(.1)');assert.equal(flashes,2,'Expiry flashes once
 run('start();music=false;collectGuitar()');assert.equal(pickupSounds,1,'Pickup respects mute');
 assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/guitar-pickup.mp3'));
 console.log('Passed: dedicated guitar pickup sound, mute and one-time expiry flash.');
+try {
+ Math.random=()=>.1;
+ run('start();elapsed=20.99');assert.equal(run('spawnGuitar()'),false,'No guitar before enemies unlock');
+ run('elapsed=21');assert.equal(run('spawnGuitar()'),true,'Guitar available with skeleton stage');
+ run('start();elapsed=21;spawnPlatformStep(W+30,330,false)');assert.equal(run('spawnGuitar()'),true);
+ assert.ok(run("objects.find(o=>o.kind==='guitar').platform===objects[0]"),'Guitar supported by floating platform');
+ assert.ok(run("objects.find(o=>o.kind==='guitar').y+38<objects[0].y"),'Pickup sits above platform');
+ assert.ok(run("objects.find(o=>o.kind==='guitar').x>=W"),'Pickup enters from offscreen');
+ let spawned=0;
+ for(let i=0;i<100;i++){Math.random=()=> (i+.5)/100;run('start();elapsed=21');if(run('spawnGuitar()')===true)spawned++;}
+ assert.equal(spawned,60,'40% fewer eligible pickup opportunities');
+ Math.random=()=>.9;run('start();elapsed=21;guitarSpawnIn=0;tickGuitar(0)');assert.ok(run('guitarSpawnIn>=24'),'Failed chance waits full interval, not a one-second retry');
+ Math.random=()=>.1;run('start();elapsed=21;spawnPlatformStep(W+30,330,false);addEnemy("skeleton",W+60,330)');assert.equal(run('spawnGuitar()'),false,'Do not overlap a platform enemy');
+}finally{Math.random=originalRandom;}
+run('start();addEnemy("skeleton",500);defeatEnemy(objects[0])');assert.ok(run("objects.filter(o=>o.kind==='blueNote').every(o=>o.w===24&&o.h===32)"),'Note burst is twice as large');
+run('tickGuitarEffects(.8,0)');assert.equal(run("objects.filter(o=>o.kind==='blueNote').length"),7,'Burst remains visible longer');
+console.log('Passed: enemy-stage unlock, 40% reduced opportunities, platform pickup placement/clearance and larger lasting note burst.');
