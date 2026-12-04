@@ -32,4 +32,4 @@ header{margin:0;flex:none}.topbar{padding:8px 24px}header .brand img{width:44px;
 #overlay[data-screen="crawl"] #start{font-size:18px}
 @media(max-width:600px){body{gap:14px}.topbar{padding:6px 12px}.brand{font-size:22px}header .brand img{width:32px;height:32px}.page-title{font-size:18px}.game-note{font-size:18px}.music-credit{font-size:16px}.settings{font-size:18px;gap:8px}#start,#quit{font-size:20px;height:30px;width:120px}#overlay[data-screen="menu"] #quit{top:calc(65% + 36px)}}
 
-header .brand,header .page-title{font-family:'Segoe UI',Arial,sans-serif;font-weight:700;font-variant-numeric:normal}header .brand{font-size:21px}header .page-title{font-size:15px}.game-note{line-height:1.35}.music-credit{line-height:1.25}@media(max-width:600px){header .brand{font-size:16px}header .page-title{font-size:14px}}
+header .brand,header .page-title{font-family:'Segoe UI',Arial,sans-serif;font-weight:700;font-variant-numeric:normal}header .brand{font-size:15px}header .page-title{font-size:15px}.game-note{line-height:1.35}.music-credit{line-height:1.25}@media(max-width:600px){header .brand{font-size:14px}header .page-title{font-size:14px}}
