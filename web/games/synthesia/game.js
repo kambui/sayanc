@@ -41,6 +41,7 @@ function syncAudio() {
   GameAudio.setMusic(music, ['playing','paused'].includes(state) ? 'game' : ['dying','over'].includes(state) ? 'over' : 'intro');
 }
 function start() {
+  resetGuitar();
   $('crawl').hidden=true;
   $('deathAudio').pause(); $('deathAudio').currentTime = 0;
   objects.forEach(o => o.el.remove()); objects = []; elapsed = 0; groundDistance = 0; score = 0;
@@ -57,6 +58,7 @@ function showScreen(next, asset, button, title = '') {
 }
 function finish() {
   if (state !== 'playing') return;
+  guitarTime=0;guitarAttackTime=0;$('powerStatus').hidden=true;
   $('deathAudio').currentTime = 0;
   if(music) $('deathAudio').play().catch(() => {});
   state = 'dying'; deathTime = 0;
@@ -126,7 +128,7 @@ function updateEnemiesAfterDeath(dt) {
 function spawn() {
   if(objects.some(o=>o.kind==='eye'||o.kind==='fire'))return;
   if(platformIn<=0 || objects.some(o=>o.kind==='platform'))return;
-  if(objects.some(o=>o.kind==='note' && Math.abs(o.x-(W+30))<100))return;
+  if(objects.some(o=>(o.kind==='note'||o.kind==='guitar') && Math.abs(o.x-(W+30))<100))return;
   const choice=Math.random();
   // Double the eye's share of eligible ground encounters after 50 seconds.
   if(elapsed >= 45 && choice >= .6 && choice < (elapsed >= 50 ? 1 : .8)) {
@@ -169,7 +171,7 @@ function spawnPlatformStep(x,surface,hasEnemy=false) {
 function spawnPlatform() {
   // Wait for existing hazards to leave instead of deleting them on screen.
   if(objects.some(o=>o.kind==='platform' || o.enemy || o.kind==='spike'))return false;
-  if(objects.some(o=>o.kind==='note' && o.x+o.w>W-60))return false;
+  if(objects.some(o=>(o.kind==='note'||o.kind==='guitar') && o.x+o.w>W-60))return false;
   const count=1+Math.floor(Math.random()*3);
   // Choose at most one occupied step for the entire group.
   const enemyStep=elapsed>=21 && Math.random()<.4 ? Math.floor(Math.random()*count) : -1;
@@ -234,7 +236,10 @@ function update(dt) {
   spawnIn -= dt; if (spawnIn <= 0) { spawn(); spawnIn = 1.45 + Math.random()*.65; }
   noteSpawnIn -= dt; if (noteSpawnIn <= 0) { spawnNote(); noteSpawnIn = nextNoteDelay(); }
   const body = {x:PX+19,y:y+26,w:27,h:38};
+  tickGuitar(dt);
+  tickGuitarEffects(dt,speed);
   for (const o of objects) {
+    if(o.defeated||['frost','frostBurst','blueNote'].includes(o.kind))continue;
     if(o.kind==='impact')continue;
     if(o.kind==='fire'){
       o.age+=dt;o.x-=o.velocity*dt;
@@ -260,6 +265,7 @@ function update(dt) {
     const hit = o.kind === 'spike' ? {x:o.x+6,y:o.y+inset,w:o.w-12,h:o.h-inset} : o;
     if (overlap(body,hit)) {
       if (o.kind === 'spike') { finish(); break; }
+      if(o.kind==='guitar'){collectGuitar();o.x=-100;o.el.remove();continue;}
       if(music)GameAudio.effect('collect'); score++; updateHighScore(); $('score').textContent = `Score : ${score}`; o.x = -100; o.el.remove();
     }
   }
@@ -283,12 +289,12 @@ function frame(now) {
     drawCrawl();
     if(introTime>=25.6){$('crawl').hidden=true;start();}
   }
-  if(state === 'playing') { update(dt); if(state === 'playing') animateSprite(Math.floor(elapsed/.09)%8,8); }
+  if(state === 'playing') { update(dt); if(state === 'playing') {drawGuitarPlayer();animateSprite(Math.floor(elapsed/.09)%8,8);} }
   else if(state === 'dying') {
     deathTime += dt; animateSprite(Math.min(9,Math.floor(deathTime/.1)),10);
     if(deathTime >= 1.2) showScreen('over', null, 'NEW GAME', 'GAME OVER');
   }
-  if(state === 'dying' || state === 'over') updateEnemiesAfterDeath(dt);
+  if(state === 'dying' || state === 'over') {updateEnemiesAfterDeath(dt);tickGuitarEffects(dt,0);}
   if(state==='playing'||state==='dying'||state==='over')updateImpacts(dt);
   // The 32px running frames have 5–6 transparent rows below the feet.
   const footPadding = state === 'dying' || state === 'over' ? 10 : ([2,6].includes(spriteFrame) ? 12 : 10);

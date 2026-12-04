@@ -14,4 +14,5 @@ vm.runInContext("GameAudio.setMusic(true,'intro')",ctx);assert.equal(starts,1,'N
 vm.runInContext("GameAudio.setMusic(true,'game');GameAudio.effect('slash')",ctx);assert.equal(starts,3);assert.equal(stops,1);
 vm.runInContext("GameAudio.setMusic(false,'game');GameAudio.effect('chomp')",ctx);assert.equal(starts,3,'Mute silences effects');assert.equal(stops,2);
 vm.runInContext("GameAudio.setMusic(true,'game');GameAudio.effect('fire')",ctx);assert.equal(starts,5,'Fire buffer loads and plays');
+vm.runInContext("for(let i=0;i<8;i++)GameAudio.effect('strum'+i)",ctx);assert.equal(starts,13,'All eight single-strum buffers play');
 console.log('Passed: audio trimming, gap removal, loop switching, immediate effects and mute.');})();

@@ -5,6 +5,7 @@ const elements = new Map();
 const handlers = {};
 function el() { return {classList:{remove(){},add(){}},style:{},value:10,textContent:'',hidden:false,disabled:false,addEventListener(){},setAttribute(){},focus(){},blur(){},remove(){},appendChild(){},pause(){},play(){return Promise.resolve();}}; }
 const context = vm.createContext({GameAudio:{setMusic(){},unlock(){},effect(){},stop(){}},document:{getElementById(id){if(!elements.has(id))elements.set(id,el());return elements.get(id);},createElement:el,addEventListener(name,fn){handlers[name]=fn;},querySelectorAll(){return [];}},window:{addEventListener(){}},localStorage:{getItem(){return null;},setItem(){}},navigator:{},requestAnimationFrame(){},Float32Array,Math});
+vm.runInContext(fs.readFileSync(__dirname+'/../web/games/synthesia/powerup.js','utf8'),context);
 vm.runInContext(fs.readFileSync(__dirname+'/../web/games/synthesia/game.js','utf8'),context);
 const run = code => vm.runInContext(code,context);
 elements.get('start').onclick(); assert.equal(run('state'),'crawl'); assert.equal(elements.get('overlay').style.background,'#000');
@@ -227,3 +228,26 @@ run('moveEye(objects[0],.02,235);moveEye(objects[0],.3,235)');assert.equal(fireS
 run("start();music=false;addEnemy('eye');moveEye(objects[0],1.61,235)");assert.equal(fireSounds,1,'Mute suppresses fire sound');
 assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/fireball-whoosh.mp3'));
 console.log('Passed: eye chance 20% to 40% at 50 seconds; fire sound timing, once per shot and mute.');
+// Guitar pickup, duration, automatic attacks and enemy defeat regression checks.
+run("start();music=true;spawnIn=100;noteSpawnIn=100;platformIn=100;add('guitar',PX+20,FLOOR-48,36,38,'guitar-pickup.png');update(0)");
+assert.equal(run('guitarTime'),15);assert.equal(run('score'),0,'Powerup is not a score note');
+run('drawGuitarPlayer()');assert.match(elements.get('player').style.backgroundImage,/guitar-run/);
+run('tickGuitar(14.99)');assert.ok(run('guitarTime>0'));run('tickGuitar(.02);drawGuitarPlayer()');assert.equal(run('guitarTime'),0);assert.match(elements.get('player').style.backgroundImage,/run_cycle/);
+run("start();collectGuitar();add('spike',500,FLOOR-43,42,43,'obstacle--2.png');tickGuitar(0)");assert.equal(run("objects.filter(o=>o.kind==='frost').length"),0,'Do not target spikes');
+run("addEnemy('skeleton',500);tickGuitar(0);drawGuitarPlayer()");assert.equal(run("objects.filter(o=>o.kind==='frost').length"),1);assert.match(elements.get('player').style.backgroundImage,/guitar-attack/);
+run('tickGuitar(1.99)');assert.equal(run("objects.filter(o=>o.kind==='frost').length"),1);run('tickGuitar(.011)');assert.equal(run("objects.filter(o=>o.kind==='frost').length"),2,'Retry after two seconds while enemy remains');
+run("start();collectGuitar();y-=100;addEnemy('skeleton',500);tickGuitar(0)");assert.equal(run("objects.find(o=>o.kind==='frost').y+32"),run('y+44'),'Midair projectile stays at player height');
+run('for(let i=0;i<100;i++)tickGuitarEffects(.02,0)');assert.equal(run('objects[0].defeated'),undefined,'High shot misses grounded enemy');
+run('y=FLOOR-SIZE;tickGuitar(2);for(let i=0;i<40;i++)tickGuitarEffects(.02,0)');assert.equal(run('objects[0].defeated'),true,'Next shot can hit after landing');
+assert.equal(run("objects.filter(o=>o.kind==='blueNote').length"),7,'Impact spreads seven blue music notes');
+assert.equal(run('objects[0].enemy'),false,'Defeated enemies cannot hurt player');
+run('tickGuitarEffects(2,0)');assert.equal(run('objects[0].kind'),'skeleton');assert.equal(run('objects[0].el.style.backgroundPosition'),'100% 0','Hold final skull frame');
+run('tickGuitarEffects(10,235)');assert.equal(run('objects.length'),0,'Skull leaves naturally');
+run("start();addEnemy('monster',500);defeatEnemy(objects[0]);tickGuitarEffects(1.6,0)");assert.equal(run("objects.some(o=>o.kind==='monster')"),false,'Red monster disappears after one collapse');
+run("start();addEnemy('eye');objects[0].y=100;defeatEnemy(objects[0]);tickGuitarEffects(.2,0)");assert.ok(run('objects[0].y>100'),'Eye falls immediately');assert.equal(run("objects.some(o=>o.kind==='fire')"),false,'Defeated eye cannot fire');
+run('tickGuitarEffects(2,0)');assert.equal(run("objects.some(o=>o.kind==='eye')"),false);
+run('start();collectGuitar();pause();frame(12345)');assert.equal(run('guitarTime'),15,'Pause freezes power duration');run('start()');assert.equal(run('guitarTime'),0,'Restart clears power');
+run("collectGuitar();add('spike',PX+20,FLOOR-46,30,46,'obstacle--1.png');update(0)");assert.equal(run('state'),'dying','Guitar does not protect against spikes');
+assert.equal(run('(strumBag=[],new Set(Array.from({length:8},nextStrum)).size)'),8,'Shuffle bag cycles all eight single strums');
+for(const name of ['guitar-run-sheet.png','guitar-attack-sheet.png','frost-spiral-sheet.png','frost-impact-sheet.png','skeleton-collapse-sheet.png','monster-collapse-sheet.png','guitar-pickup.png',...Array.from({length:8},(_,i)=>`guitar-strum-${i}.mp3`)])assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/'+name),name);
+console.log('Passed: guitar pickup/expiry/pause, enemy-only targeting, 2-second retries, midair misses and grounded hits, skull persistence, monster removal, eye fall, blue-note burst and shuffled strums.');
