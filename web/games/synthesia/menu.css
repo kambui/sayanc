@@ -1,27 +1,5 @@
-/* Opening menu only: luminous colour, with the original artwork and buttons. */
-#overlay[data-screen="menu"] {
- background-color:#080d24!important;
- background-image:
-  radial-gradient(ellipse at 14% 22%,#2456a966 0,transparent 46%),
-  radial-gradient(ellipse at 88% 52%,#a7248652 0,transparent 48%),
-  radial-gradient(ellipse at 50% 105%,#23c8b044 0,transparent 55%)!important;
- background-size:100% 100%!important;
- background-blend-mode:screen;
- overflow:hidden;
-}
-#overlay[data-screen="menu"]::before {
- content:"";position:absolute;inset:0;pointer-events:none;
- background:url("assets/background menu 2.png") center/100% 100% no-repeat;
- mix-blend-mode:screen;clip-path:inset(0 0 18% 0);
- opacity:1;
-
-}
-#overlay[data-screen="menu"]::after {
- content:"";position:absolute;inset:0;pointer-events:none;
- background:linear-gradient(115deg,transparent 20%,#7ef9ff0d 37%,transparent 54%,#ff8bc80d 73%,transparent 90%);
- background-size:200% 100%;opacity:.7;
- animation:menu-aurora 12s ease-in-out infinite alternate;
-}
-#overlay[data-screen="menu"] #start,#overlay[data-screen="menu"] #quit {z-index:1;}
-@keyframes menu-aurora {from{background-position:0% 50%;}to{background-position:100% 50%;}}
-@media(prefers-reduced-motion:reduce){#overlay[data-screen="menu"]::after{animation:none;}}
+/* Existing cave artwork keeps the menu in the same rocky world as gameplay. */
+#overlay[data-screen="menu"]{background:#321d19 url('assets/base cave 2.png') center/100% 100%!important;overflow:hidden}
+#overlay[data-screen="menu"]::before{content:'';position:absolute;inset:0;pointer-events:none;background:url('assets/background menu 2.png') center/100% 100% no-repeat;mix-blend-mode:screen;clip-path:inset(0 0 42% 0)}
+#overlay[data-screen="menu"]::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 55px 20px #160b09a8;border:8px solid #492a22}
+#overlay[data-screen="menu"] #start,#overlay[data-screen="menu"] #quit{z-index:1}

@@ -33,3 +33,9 @@ header{margin:0;flex:none}.topbar{padding:8px 24px}header .brand img{width:44px;
 @media(max-width:600px){body{gap:14px}.topbar{padding:6px 12px}.brand{font-size:22px}header .brand img{width:32px;height:32px}.page-title{font-size:18px}.game-note{font-size:18px}.music-credit{font-size:16px}.settings{font-size:18px;gap:8px}#start,#quit{font-size:20px;height:30px;width:120px}#overlay[data-screen="menu"] #quit{top:calc(65% + 36px)}}
 
 header .brand,header .page-title{font-family:'Segoe UI',Arial,sans-serif;font-weight:700;font-variant-numeric:normal}header .brand{font-size:15px}header .page-title{font-size:15px}.game-note{line-height:1.35}.music-credit{line-height:1.25}@media(max-width:600px){header .brand{font-size:14px}header .page-title{font-size:14px}}
+/* Bevelled ochre slabs on every game control, with crisp chipped corners. */
+#stage button,.settings #mic,.settings #music,.settings #mic[aria-pressed="true"],.settings #music[aria-pressed="true"]{border:0;border-radius:0;background:linear-gradient(135deg,#e2bd78 0 12%,transparent 12% 86%,#9d713c 86%),linear-gradient(25deg,transparent 47%,#f1d39240 48% 50%,transparent 51%),#c49a59;color:#302014;box-shadow:inset 0 4px #efcf8f,inset 4px 0 #dec082,inset -4px 0 #916536,inset 0 -7px #80542e;text-shadow:0 1px #edcd8a;clip-path:polygon(6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,100% 3px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),0 calc(100% - 3px),0 6px,6px 6px)}
+#stage button:hover,.settings #mic:hover,.settings #music:hover{background-color:#ddaf68;filter:brightness(1.1);border:0}
+#stage button:active,.settings #mic:active,.settings #music:active{box-shadow:inset 0 3px #80542e,inset 3px 0 #916536,inset 0 -3px #dec082}
+.settings #mic[aria-pressed="false"],.settings #music[aria-pressed="false"]{filter:grayscale(1);color:#222}
+#overlay[data-screen="crawl"] #start{opacity:1}

@@ -143,7 +143,7 @@ console.log('Passed: platform landing/jump-through, platform hazards, note clear
 const events=[];context.GameAudio.effect=name=>events.push(name);
 run("start();add('note',PX+20,FLOOR-50,32,35,'sprite point.png');update(0)");assert.equal(events.pop(),'collect');
 for(const [kind,sound] of [['skeleton','slash'],['monster','chomp']]){events.length=0;run(`start();addEnemy('${kind}',PX+20);update(0);attackEnemy(objects[0])`);assert.deepEqual(events,[sound]);}
-run('beginIntro();introTime=15.99;frame(20000)');assert.equal(run('state'),'playing','Crawl finishes into gameplay automatically');assert.ok(run('elapsed<.1'),'Intro does not consume the safe opening time');
+run('beginIntro();introTime=25.59;frame(20000)');assert.equal(run('state'),'playing','Crawl finishes into gameplay automatically');assert.ok(run('elapsed<.1'),'Intro does not consume the safe opening time');
 console.log('Passed: collection and one-shot impact audio triggers, automatic crawl transition.');
 try {
  for(const [random,count] of [[0,1],[.4,2],[.9,3]]) {
@@ -170,3 +170,5 @@ try {
  run('spawnPlatform()');assert.equal(run("objects.filter(o=>o.kind!=='platform').length"),0,'Groups can remain clear');
 } finally {Math.random=originalRandom;}
 console.log('Passed: at most one occupied platform per group, with clear groups still possible.');
+
+run("start();add('platform',500,300,180,46,'platform-short.png');addEnemy('skeleton',550);addEnemy('monster',600);addEnemy('skeleton',750);clearEnemiesBelowSteps()");assert.equal(run('objects.filter(o=>o.enemy).length'),1,'Enemies under steps removed; outside enemies retained');

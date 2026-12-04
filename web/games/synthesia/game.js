@@ -119,6 +119,14 @@ function updateEnemiesAfterDeath(dt) {
   }
   objects=objects.filter(o=>{if(o.enemy && o.x+o.w<0){o.el.remove();return false;}return true;});
 }
+function clearEnemiesBelowSteps() {
+  const steps=objects.filter(o=>o.kind==='platform');
+  objects=objects.filter(o=>{
+    const covered=o.enemy && steps.some(p=>p!==o.platform && o.y>=p.y && o.x+o.w>p.x-32 && o.x<p.x+p.w+32);
+    if(covered)o.el.remove();
+    return !covered;
+  });
+}
 function spawn() {
   const choice=Math.random();
   if(elapsed >= 21 && choice < (elapsed >= 30 ? .6 : .3)) addEnemy(elapsed >= 30 && choice >= .3 ? 'monster' : 'skeleton');
@@ -126,6 +134,7 @@ function spawn() {
   const tall = Math.random() > .5, h = tall ? 60 : 43, w = tall ? 30 : 42;
   add('spike', W + 30, FLOOR-h, w,h,tall ? 'obstacle--1.png' : 'obstacle--2.png');
   }
+  clearEnemiesBelowSteps();
   // Keep low notes clear of a newly generated obstacle's landing zone.
   for (const note of objects) {
     if (note.kind === 'note' && Math.abs(note.x - (W + 30)) < 100)
@@ -154,7 +163,7 @@ function spawnPlatformStep(x,surface,hasEnemy=false) {
   face.style.backgroundPosition=long?'49.6% 52.8%':'49.9% 54%';
   position(face,o.x,o.y,o.w,o.h);
   if(hasEnemy) {
-    const x=o.x+width*.65;
+    const x=o.x+width*.25;
     const hazard=addEnemy('skeleton',x,o.y);
     hazard.platform=o;
   }
@@ -173,7 +182,7 @@ function spawnPlatform() {
 }
 function drawCrawl() {
   const height=stage.clientHeight||497, textHeight=$('crawlText').offsetHeight||500;
-  const distance=height+4-(introTime/16)*(height+textHeight+8);
+  const distance=height+4-(introTime/25.6)*(height+textHeight+8);
   $('crawlText').style.transform='translateY('+distance+'px)';
 }
 function beginIntro() {
@@ -194,6 +203,7 @@ function update(dt) {
   platformIn-=dt;if(platformIn<=0){spawnPlatform();platformIn=5+Math.random()*3;}
   spawnIn -= dt; if (spawnIn <= 0) { spawn(); spawnIn = 1.45 + Math.random()*.65; }
   noteSpawnIn -= dt; if (noteSpawnIn <= 0) { spawnNote(); noteSpawnIn = nextNoteDelay(); }
+  clearEnemiesBelowSteps();
   const body = {x:PX+19,y:y+26,w:27,h:38};
   for (const o of objects) {
     o.x -= (speed + (o.enemy && !o.attackRemaining ? ENEMIES[o.kind].walk : 0))*dt;
@@ -233,7 +243,7 @@ function frame(now) {
   if(state==='crawl') {
     introTime+=document.hidden?0:dt;
     drawCrawl();
-    if(introTime>=16){$('crawl').hidden=true;start();}
+    if(introTime>=25.6){$('crawl').hidden=true;start();}
   }
   if(state === 'playing') { update(dt); if(state === 'playing') animateSprite(Math.floor(elapsed/.09)%8,8); }
   else if(state === 'dying') {
