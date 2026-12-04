@@ -23,7 +23,7 @@ function updateHighScore() {
 }
 const runSheet = 'assets/run_cycle_row_2-sheet.png', deathSheet = 'assets/sequence_7-sheet.png';
 // Preload both sheets so the first death never flashes an unloaded image.
-for (const src of [runSheet, deathSheet, ...['skeleton-idle.gif','skeleton-attack-fixed.gif','blood-monster-walk.gif','blood-monster-attack.gif'].map(name => 'assets/'+name)]) { const image = document.createElement('img'); image.src = src; }
+for (const src of [runSheet, deathSheet, ...['fire-orb-sheet.png','fire-impact-sheet.png','eye-monster.png','skeleton-idle.gif','skeleton-attack-fixed.gif','blood-monster-walk.gif','blood-monster-attack.gif'].map(name => 'assets/'+name)]) { const image = document.createElement('img'); image.src = src; }
 function animateSprite(index, count) { spriteFrame = index; player.style.backgroundPosition = `${index / (count - 1) * 100}% 0`; }
 function position(el, x, top, width, height) {
   el.style.left = `${x / W * 100}%`; el.style.top = `${top / 497 * 100}%`;
