@@ -5,7 +5,7 @@
   const other=[...body.children].filter(el=>el!==stage&&!['SCRIPT','AUDIO'].includes(el.tagName)&&getComputedStyle(el).display!=='none');
   const used=other.reduce((sum,el)=>sum+el.getBoundingClientRect().height,0)+gap*other.length+parseFloat(style.paddingBottom||0);
   const available=Math.max(80,window.innerHeight-used-4);
-  stage.style.width=Math.floor(Math.min(1000,window.innerWidth-16,available*818/497))+'px';
+  stage.style.width=Math.floor(Math.min(920,window.innerWidth-24,available*.94*818/497))+'px';
  }
  function queue(){if(!pending){pending=true;requestAnimationFrame(fit)}}
  const observer=new ResizeObserver(queue);
