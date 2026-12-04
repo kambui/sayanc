@@ -191,6 +191,7 @@ function update(dt) {
     const nextX=p.x-speed*dt;
     if(vy>=0 && PX+46>nextX && PX+19<nextX+p.w && previousFeet<=p.y+1 && y+SIZE>=p.y){y=p.y-SIZE;vy=0;grounded=true;}
   }
+  if(objects.some(o=>o.kind==='platform'))platformIn=Math.max(platformIn,5);
   platformIn-=dt;if(platformIn<=0 && spawnPlatform()){platformIn=5+Math.random()*3;}
   spawnIn -= dt; if (spawnIn <= 0) { spawn(); spawnIn = 1.45 + Math.random()*.65; }
   noteSpawnIn -= dt; if (noteSpawnIn <= 0) { spawnNote(); noteSpawnIn = nextNoteDelay(); }
