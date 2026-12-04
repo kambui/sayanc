@@ -21,7 +21,7 @@ function updateHighScore() {
   $('highscore').textContent = 'High Score : ' + highScore;
   try { localStorage.setItem('synthesia-high-score', String(highScore)); } catch (_) {}
 }
-const runSheet = 'assets/run_cycle_row_2-sheet.png', deathSheet = 'assets/sequence_7-sheet.png';
+const runSheet = 'assets/player-run-no-horns.png', deathSheet = 'assets/player-death-no-horns.png';
 // Preload both sheets so the first death never flashes an unloaded image.
 for (const src of [runSheet, deathSheet, ...['skeleton-idle.gif','skeleton-attack-fixed.gif','blood-monster-walk.gif','blood-monster-attack.gif'].map(name => 'assets/'+name)]) { const image = document.createElement('img'); image.src = src; }
 function animateSprite(index, count) { spriteFrame = index; player.style.backgroundPosition = `${index / (count - 1) * 100}% 0`; }
@@ -121,8 +121,14 @@ function updateEnemiesAfterDeath(dt) {
 }
 function clearEnemiesBelowSteps() {
   const steps=objects.filter(o=>o.kind==='platform');
+  // Reserve a landing/run-up zone on both sides, even as the runner speeds up.
+  const gap=Math.max(180,runningSpeed(elapsed)*1.1);
   objects=objects.filter(o=>{
-    const covered=o.enemy && steps.some(p=>p!==o.platform && o.y>=p.y && o.x+o.w>p.x-32 && o.x<p.x+p.w+32);
+    const groundHazard=!o.platform && (o.enemy || o.kind==='spike');
+    const covered=(groundHazard && steps.length>0) || (o.enemy && steps.some(p=>{
+      const margin=groundHazard?gap:32;
+      return p!==o.platform && o.y>=p.y && o.x+o.w>p.x-margin && o.x<p.x+p.w+margin;
+    }));
     if(covered)o.el.remove();
     return !covered;
   });
@@ -179,6 +185,7 @@ function spawnPlatform() {
     const platform=objects[before];
     x+=platform.w*.72;surface-=62+Math.random()*12;
   }
+  clearEnemiesBelowSteps();
 }
 function drawCrawl() {
   const height=stage.clientHeight||497, textHeight=$('crawlText').offsetHeight||500;

@@ -12,7 +12,7 @@ elements.get('start').onclick(); assert.equal(run('state'),'playing');
 run('jump(); update(.016)'); assert.ok(run('y < FLOOR-SIZE'));
 run('pause()'); assert.equal(run('state'),'paused'); run('pause()'); assert.equal(run('state'),'playing');
 run("start(); add('note',PX+20,FLOOR-50,32,35,'sprite point.png'); update(0)"); assert.equal(run('score'),1);
-run("add('spike',PX+20,FLOOR-46,30,46,'obstacle--1.png'); update(0)"); assert.equal(run('state'),'dying'); assert.match(elements.get('player').style.backgroundImage,/sequence_7-sheet/);
+run("add('spike',PX+20,FLOOR-46,30,46,'obstacle--1.png'); update(0)"); assert.equal(run('state'),'dying'); assert.match(elements.get('player').style.backgroundImage,/player-death-no-horns/);
 run('for(let i=1;i<=45;i++) frame(i*33)'); assert.equal(run('state'),'over'); assert.equal(elements.get('player').style.backgroundPosition,'100% 0');
 run('start()'); assert.equal(run('score'),0); assert.equal(run('objects.length'),0);
 run('elapsed=60; spawnIn=10; update(0)'); assert.equal(run('state'),'playing');
@@ -32,7 +32,7 @@ run('y=FLOOR-SIZE; grounded=true; vy=0; voiceCooldown=0; voiceArmed=false; frame
 assert.ok(run('vy<0'),'sustained voice works after landing');
 run('analyser=null; samples=null');
 for(const match of html.matchAll(/(?:src|url)\(?[="']+(assets\/[^"')]+)/g)) assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/'+match[1]),match[1]);
-for(const asset of ['run_cycle_row_2-sheet.png','sequence_7-sheet.png']) assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/'+asset));
+for(const asset of ['run_cycle_row_2-sheet.png','player-death-no-horns.png']) assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/'+asset));
 console.log('Passed: intro, gameplay, death, restart with focused controls, grounded feet, voice jump/retrigger, hidden countdown, and assets.');
 
 run('start(); elapsed=36000; spawnIn=10; update(.016)');
@@ -171,10 +171,19 @@ try {
 } finally {Math.random=originalRandom;}
 console.log('Passed: at most one occupied platform per group, with clear groups still possible.');
 
-run("start();add('platform',500,300,180,46,'platform-short.png');addEnemy('skeleton',550);addEnemy('monster',600);addEnemy('skeleton',750);clearEnemiesBelowSteps()");assert.equal(run('objects.filter(o=>o.enemy).length'),1,'Enemies under steps removed; outside enemies retained');
+run("start();add('platform',500,300,180,46,'platform-short.png');addEnemy('skeleton',550);addEnemy('monster',600);addEnemy('skeleton',1050);clearEnemiesBelowSteps()");assert.equal(run('objects.filter(o=>o.enemy).length'),0,'Base enemies cleared while platforms exist');
 let buttonPlays=0;
 elements.get('buttonAudio').play=()=>{buttonPlays++;return Promise.resolve();};
 run("music=true;state='menu'");elements.get('start').onclick();elements.get('start').onclick();
 assert.equal(buttonPlays,2,'New Game and Skip play the click sound');
 elements.get('music').onclick();assert.equal(buttonPlays,2,'Outside sound control does not play button sound');
 console.log('Passed: game button sound is isolated from outside controls.');
+for(const seconds of [0,90]) {
+ run(`start();elapsed=${seconds};add('platform',500,300,180,46,'platform-short.png');add('spike',450,FLOOR-43,42,43,'obstacle--2.png');addEnemy('skeleton',710);clearEnemiesBelowSteps()`);
+ assert.equal(run("objects.filter(o=>o.enemy||o.kind==='spike').length"),0,'Clear run-up and landing areas on both sides');
+ run("addEnemy('skeleton',1400);clearEnemiesBelowSteps()");
+ assert.equal(run("objects.filter(o=>o.enemy).length"),0,'Clear all base enemies while platforms exist');
+}
+run("start();elapsed=40;add('spike',W+30,FLOOR-43,42,43,'obstacle--2.png');spawnPlatform()");
+assert.equal(run("objects.filter(o=>o.kind==='spike').length"),0,'New platforms clear existing ground spikes');
+console.log('Passed: platform groups keep ground hazards outside speed-aware approach and landing gaps.');
