@@ -13,4 +13,5 @@ assert.equal(starts,1);assert.ok(played[0]<1000,'Music removes silence and overl
 vm.runInContext("GameAudio.setMusic(true,'intro')",ctx);assert.equal(starts,1,'No duplicate music source');
 vm.runInContext("GameAudio.setMusic(true,'game');GameAudio.effect('slash')",ctx);assert.equal(starts,3);assert.equal(stops,1);
 vm.runInContext("GameAudio.setMusic(false,'game');GameAudio.effect('chomp')",ctx);assert.equal(starts,3,'Mute silences effects');assert.equal(stops,2);
+vm.runInContext("GameAudio.setMusic(true,'game');GameAudio.effect('fire')",ctx);assert.equal(starts,5,'Fire buffer loads and plays');
 console.log('Passed: audio trimming, gap removal, loop switching, immediate effects and mute.');})();
