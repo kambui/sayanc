@@ -172,3 +172,9 @@ try {
 console.log('Passed: at most one occupied platform per group, with clear groups still possible.');
 
 run("start();add('platform',500,300,180,46,'platform-short.png');addEnemy('skeleton',550);addEnemy('monster',600);addEnemy('skeleton',750);clearEnemiesBelowSteps()");assert.equal(run('objects.filter(o=>o.enemy).length'),1,'Enemies under steps removed; outside enemies retained');
+let buttonPlays=0;
+elements.get('buttonAudio').play=()=>{buttonPlays++;return Promise.resolve();};
+run("music=true;state='menu'");elements.get('start').onclick();elements.get('start').onclick();
+assert.equal(buttonPlays,2,'New Game and Skip play the click sound');
+elements.get('music').onclick();assert.equal(buttonPlays,2,'Outside sound control does not play button sound');
+console.log('Passed: game button sound is isolated from outside controls.');

@@ -282,14 +282,28 @@ $('mic').onclick = async () => {
   } catch { stopMic(); $('micStatus').textContent = 'The microphone could not be started.'; }
   finally { micPending = false; $('mic').disabled = false; }
 };
+function playButtonSound() {
+  if(!music)return Promise.resolve();
+  const sound=$('buttonAudio');sound.currentTime=0;
+  return sound.play().catch(()=>{});
+}
 $('start').onclick = () => {
+  playButtonSound();
   GameAudio.unlock();
   if(state === 'menu') beginIntro();
   else if(state === 'crawl') { $('crawl').hidden=true; start(); }
   else if(state === 'paused') pause();
   else start();
 };
-$('quit').onclick = () => { stopMic(); GameAudio.stop(); window.location.href = '/'; };
+$('quit').onclick = () => {
+  stopMic(); GameAudio.stop();
+  const leave=()=>{window.location.href='/';};
+  if(!music){leave();return;}
+  $('quit').disabled=true;
+  $('buttonAudio').addEventListener('ended',leave,{once:true});
+  $('buttonAudio').addEventListener('error',leave,{once:true});
+  playButtonSound();setTimeout(leave,2200);
+};
 stage.addEventListener('pointerdown', e => { GameAudio.unlock(); resumeMic(); if(!e.target.closest('button') && state === 'playing') { e.preventDefault(); jump(); } });
 $('music').onclick = () => { music = !music; $('music').setAttribute('aria-pressed',String(music)); syncAudio(); };
 document.addEventListener('keydown',e => {
