@@ -210,3 +210,20 @@ run('objects[1].x=-200;objects[0].x=PX+24;objects[0].age=10;update(0)');assert.e
 run('y=FLOOR-SIZE;update(0)');assert.equal(run('state'),'dying','Landed eye still requires jump');
 for(const asset of ['eye-monster.png','fire-orb-sheet.png','fire-impact-sheet.png'])assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/'+asset));
 console.log('Passed: offscreen descent, charge warning, single orb, reaction/recovery spacing, safe jumps, impact playback and encounter isolation.');
+try {
+ for(const seconds of [49.99,50,90]) {
+  let eyes=0;
+  for(let i=0;i<100;i++){
+   Math.random=()=> (i+.5)/100;
+   run(`start();elapsed=${seconds};spawn()`);
+   if(run("objects[0]?.kind==='eye'"))eyes++;
+  }
+  assert.equal(eyes,seconds<50?20:40,'Eye share doubles at 50 seconds');
+ }
+} finally {Math.random=originalRandom;}
+let fireSounds=0;context.GameAudio.effect=name=>{if(name==='fire')fireSounds++;};
+run("start();music=true;addEnemy('eye');moveEye(objects[0],1.59,235)");assert.equal(fireSounds,0);
+run('moveEye(objects[0],.02,235);moveEye(objects[0],.3,235)');assert.equal(fireSounds,1,'One sound exactly when the orb fires');
+run("start();music=false;addEnemy('eye');moveEye(objects[0],1.61,235)");assert.equal(fireSounds,1,'Mute suppresses fire sound');
+assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/fireball-whoosh.mp3'));
+console.log('Passed: eye chance 20% to 40% at 50 seconds; fire sound timing, once per shot and mute.');

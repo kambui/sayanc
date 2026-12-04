@@ -128,7 +128,8 @@ function spawn() {
   if(platformIn<=0 || objects.some(o=>o.kind==='platform'))return;
   if(objects.some(o=>o.kind==='note' && Math.abs(o.x-(W+30))<100))return;
   const choice=Math.random();
-  if(elapsed >= 45 && choice >= .6 && choice < .8) {
+  // Double the eye's share of eligible ground encounters after 50 seconds.
+  if(elapsed >= 45 && choice >= .6 && choice < (elapsed >= 50 ? 1 : .8)) {
     if(objects.some(o=>o.enemy||o.kind==='spike'))return;
     addEnemy('eye');
   }
@@ -199,6 +200,7 @@ function moveEye(o,dt,speed) {
   o.el.style.filter=o.age>=.9&&!o.fired?'drop-shadow(0 0 5px #ffb52e)':'';
   if(o.age>=1.6&&!o.fired){
     o.fired=true;
+    if(music)GameAudio.effect('fire');
     const orbSpeed=360;
     const fire=add('fire',o.x-24,o.baseY-16,64,64,'fire-orb-sheet.png');
     fire.age=0;fire.velocity=orbSpeed;
