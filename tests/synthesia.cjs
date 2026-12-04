@@ -191,17 +191,22 @@ try {
  run('start();elapsed=44.99;spawn()');assert.ok(run("objects.every(o=>o.kind!=='eye')"));
  run('start();elapsed=45;spawn()');assert.equal(run('objects[0].kind'),'eye');
 } finally {Math.random=originalRandom;}
-for(const seconds of [45,120,240]) {
- for(const phase of [0,Math.PI/2,Math.PI,Math.PI*1.5]) {
-  run(`start();elapsed=${seconds};spawnIn=100;noteSpawnIn=100;platformIn=100;addEnemy('eye',PX+24);objects[0].phase=${phase};update(0)`);
-  assert.equal(run('state'),'dying','Eye always blocks a grounded crossing, at every phase/speed');
-  run(`start();elapsed=${seconds};spawnIn=100;noteSpawnIn=100;platformIn=100;y=FLOOR-SIZE-90;grounded=false;addEnemy('eye',PX+24);objects[0].phase=${phase};update(0)`);
-  assert.equal(run('state'),'playing','Jump safely clears the eye');
- }
-}
-run("start();addEnemy('eye',700);objects[0].phase=0;moveEye(objects[0],0,235)");
-const eyeY=run('objects[0].y');run('moveEye(objects[0],.3,235)');assert.notEqual(run('objects[0].y'),eyeY,'Eye bobs at distance');
-run('objects[0].x=PX+46+235*.5;moveEye(objects[0],.1,235)');assert.equal(run('objects[0].y'),run('objects[0].baseY'),'Eye settles before arrival');
-run('start();elapsed=45;spawnPlatform();spawn()');assert.ok(run("objects.every(o=>o.kind!=='eye')"),'No eye beneath platforms');
-assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/eye-monster.png'));
-console.log('Passed: eye unlock at 45 seconds, vertical movement, grounded collision and safe jump across phases/speeds, platform exclusion.');
+run("start();elapsed=45;spawnIn=100;noteSpawnIn=100;platformIn=100;addEnemy('eye')");
+assert.ok(run('objects[0].y+objects[0].h<0'),'Eye begins completely above screen');
+run('update(.45)');assert.ok(run('objects[0].y>0 && objects[0].y<objects[0].baseY'),'Eye descends');
+run('update(.45)');assert.equal(run('objects[0].y'),run('objects[0].baseY'));
+assert.equal(run("objects.filter(o=>o.kind==='fire').length"),0,'No shot during descent');
+run('update(.69)');assert.equal(run("objects.filter(o=>o.kind==='fire').length"),0,'Charge warning lasts .7 seconds');
+run('update(.02)');assert.equal(run("objects.filter(o=>o.kind==='fire').length"),1,'One orb fired');
+assert.ok(run('(objects[1].x-PX-46)/objects[1].velocity>1'),'More than one second to react');
+const eyeX=run('objects[0].x');run('update(.1)');assert.equal(run('objects[0].x'),eyeX,'Eye waits while orb travels');
+run('spawn()');assert.equal(run('objects.length'),2,'Encounter blocks extra hazards');
+run("objects[1].x=PX;update(0)");assert.equal(run('state'),'dying');assert.equal(run('objects[1].kind'),'impact');
+run('updateImpacts(.3)');assert.match(run('objects[1].el.style.backgroundImage'),/fire-impact/);
+run('updateImpacts(.31)');assert.equal(run("objects.filter(o=>o.kind==='impact').length"),0,'Impact plays once then disappears');
+run("start();elapsed=45;spawnIn=100;noteSpawnIn=100;platformIn=100;addEnemy('eye');moveEye(objects[0],1.61,258.5);objects[1].x=PX;y=FLOOR-SIZE-90;grounded=false;update(0)");
+assert.equal(run('state'),'playing','Jump clears orb');
+run('objects[1].x=-200;objects[0].x=PX+24;objects[0].age=10;update(0)');assert.equal(run('state'),'playing','Jump clears landed eye');
+run('y=FLOOR-SIZE;update(0)');assert.equal(run('state'),'dying','Landed eye still requires jump');
+for(const asset of ['eye-monster.png','fire-orb-sheet.png','fire-impact-sheet.png'])assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/'+asset));
+console.log('Passed: offscreen descent, charge warning, single orb, reaction/recovery spacing, safe jumps, impact playback and encounter isolation.');

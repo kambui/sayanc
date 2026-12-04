@@ -93,7 +93,7 @@ function drawEnemy(o) {
 function addEnemy(kind,x=W+30,surface=FLOOR) {
   const def=ENEMIES[kind], o=add(kind,x,surface-def.height,def.width,def.height,def.idle);
   o.enemy=true; o.attacked=false; o.attackRemaining=0;
-  if(kind==='eye'){o.baseY=surface-def.height-3;o.phase=Math.random()*Math.PI*2;o.age=0;o.y=o.baseY;}
+  if(kind==='eye'){o.x=W-130;o.baseY=surface-def.height-3;o.age=0;o.y=-48;o.fired=false;o.advanceAt=Infinity;}
   o.el.style.transform='scaleX(-1)'; o.el.style.imageRendering='pixelated';
   drawEnemy(o); return o;
 }
@@ -124,10 +124,14 @@ function updateEnemiesAfterDeath(dt) {
   objects=objects.filter(o=>{if(o.enemy && o.x+o.w<0){o.el.remove();return false;}return true;});
 }
 function spawn() {
+  if(objects.some(o=>o.kind==='eye'||o.kind==='fire'))return;
   if(platformIn<=0 || objects.some(o=>o.kind==='platform'))return;
   if(objects.some(o=>o.kind==='note' && Math.abs(o.x-(W+30))<100))return;
   const choice=Math.random();
-  if(elapsed >= 45 && choice >= .6 && choice < .8) addEnemy('eye');
+  if(elapsed >= 45 && choice >= .6 && choice < .8) {
+    if(objects.some(o=>o.enemy||o.kind==='spike'))return;
+    addEnemy('eye');
+  }
   else if(elapsed >= 21 && choice < (elapsed >= 30 ? .6 : .3)) addEnemy(elapsed >= 30 && choice >= .3 ? 'monster' : 'skeleton');
   else {
   const tall = Math.random() > .5, h = tall ? 60 : 43, w = tall ? 30 : 42;
@@ -188,12 +192,30 @@ function beginIntro() {
 function overlap(a,b) { return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
 function moveEye(o,dt,speed) {
   o.age+=dt;
-  // Settle smoothly during approach, then stay low through the whole crossing.
-  // Use time-to-contact so speed increases never shorten the jump warning.
-  const timeToContact=(o.x-(PX+46))/speed;
-  const t=Math.max(0,Math.min(1,(timeToContact-.65)/.65));
-  const blend=t*t*(3-2*t);
-  o.y=o.baseY-48*(.5+.5*Math.sin(o.age*3.5+o.phase))*blend;
+  const t=Math.min(1,o.age/.9);
+  o.y=-48+(o.baseY+48)*(1-Math.pow(1-t,3));
+  // A visible charge after landing precedes one shot. The eye waits for the
+  // orb to pass, plus recovery time, before approaching for a second jump.
+  o.el.style.filter=o.age>=.9&&!o.fired?'drop-shadow(0 0 5px #ffb52e)':'';
+  if(o.age>=1.6&&!o.fired){
+    o.fired=true;
+    const orbSpeed=360;
+    const fire=add('fire',o.x-24,o.baseY-16,64,64,'fire-orb-sheet.png');
+    fire.age=0;fire.velocity=orbSpeed;
+    const face=document.createElement('div');face.className='sprite';fire.el.remove();fire.el=face;stage.appendChild(face);
+    face.style.backgroundImage='url(assets/fire-orb-sheet.png)';face.style.backgroundSize='2400% 100%';face.style.transform='scaleX(-1)';face.style.imageRendering='pixelated';
+    o.advanceAt=o.age+(fire.x-(PX+19))/orbSpeed+.7;
+  }
+  if(o.age>o.advanceAt)o.x-=Math.min(speed,320)*dt;
+}
+function impactFire(o) {
+  o.kind='impact';o.age=0;o.x=PX+8;o.y=y+15;o.w=64;o.h=64;
+  o.el.style.backgroundImage='url(assets/fire-impact-sheet.png)';o.el.style.backgroundSize='1000% 100%';o.el.style.backgroundPosition='0% 0';
+  position(o.el,o.x,o.y,o.w,o.h);
+}
+function updateImpacts(dt){
+  for(const o of objects){if(o.kind!=='impact')continue;o.age+=dt;o.el.style.backgroundPosition=`${Math.min(9,Math.floor(o.age/.06))/9*100}% 0`;if(o.age>=.6){o.el.remove();o.x=-100;}}
+  objects=objects.filter(o=>o.kind!=='impact'||o.age<.6);
 }
 function update(dt) {
   elapsed += dt; const speed = runningSpeed(elapsed);
@@ -211,7 +233,15 @@ function update(dt) {
   noteSpawnIn -= dt; if (noteSpawnIn <= 0) { spawnNote(); noteSpawnIn = nextNoteDelay(); }
   const body = {x:PX+19,y:y+26,w:27,h:38};
   for (const o of objects) {
-    o.x -= (speed + (o.enemy && !o.attackRemaining ? ENEMIES[o.kind].walk : 0))*dt;
+    if(o.kind==='impact')continue;
+    if(o.kind==='fire'){
+      o.age+=dt;o.x-=o.velocity*dt;
+      o.el.style.backgroundPosition=`${Math.floor(o.age/.05)%24/23*100}% 0`;
+      position(o.el,o.x,o.y,o.w,o.h);
+      if(overlap(body,{x:o.x+19,y:o.y+25,w:18,h:14})){impactFire(o);finish();break;}
+      continue;
+    }
+    if(o.kind!=='eye')o.x -= (speed + (o.enemy && !o.attackRemaining ? ENEMIES[o.kind].walk : 0))*dt;
     if(o.enemy) {
       if(o.kind==='eye')moveEye(o,dt,speed);
       advanceEnemyAttack(o,dt);
@@ -257,6 +287,7 @@ function frame(now) {
     if(deathTime >= 1.2) showScreen('over', null, 'NEW GAME', 'GAME OVER');
   }
   if(state === 'dying' || state === 'over') updateEnemiesAfterDeath(dt);
+  if(state==='playing'||state==='dying'||state==='over')updateImpacts(dt);
   // The 32px running frames have 5–6 transparent rows below the feet.
   const footPadding = state === 'dying' || state === 'over' ? 10 : ([2,6].includes(spriteFrame) ? 12 : 10);
   position(player,PX,y + footPadding + 2,SIZE,SIZE); requestAnimationFrame(frame);
