@@ -143,7 +143,7 @@ function spawnNote() {
   if(objects.some(o=>o.kind==='platform' && overlap(box,{x:o.x-48,y:o.y-40,w:o.w+96,h:o.h+80})))return;
   add('note', x, top, 32, 35, 'sprite point.png');
 }
-function spawnPlatformStep(x,surface) {
+function spawnPlatformStep(x,surface,hasEnemy=false) {
   const long=Math.random()<.5, width=long?260:180, height=long?46:47;
   const o=add('platform',x,surface,width,height,'platform-'+(long?'long':'short')+'.png');
   // Crop transparent canvas in CSS, keeping the supplied PNG unchanged.
@@ -153,7 +153,7 @@ function spawnPlatformStep(x,surface) {
   face.style.backgroundSize=long?'113% 218%':'167% 214%';
   face.style.backgroundPosition=long?'49.6% 52.8%':'49.9% 54%';
   position(face,o.x,o.y,o.w,o.h);
-  if(elapsed>=21 && Math.random()<.4) {
+  if(hasEnemy) {
     const x=o.x+width*.65;
     const hazard=addEnemy('skeleton',x,o.y);
     hazard.platform=o;
@@ -162,9 +162,11 @@ function spawnPlatformStep(x,surface) {
 }
 function spawnPlatform() {
   const count=1+Math.floor(Math.random()*3);
+  // Choose at most one occupied step for the entire group.
+  const enemyStep=elapsed>=21 && Math.random()<.4 ? Math.floor(Math.random()*count) : -1;
   let x=W+30, surface=FLOOR-(82+Math.random()*15);
   for(let step=0;step<count;step++) {
-    const before=objects.length;spawnPlatformStep(x,surface);
+    const before=objects.length;spawnPlatformStep(x,surface,step===enemyStep);
     const platform=objects[before];
     x+=platform.w*.72;surface-=62+Math.random()*12;
   }

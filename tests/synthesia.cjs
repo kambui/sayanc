@@ -155,3 +155,18 @@ try {
 console.log('Passed: randomized one-, two-, and three-platform ascending groups.');
 
 run('start();elapsed=40;for(let i=0;i<30;i++)spawnPlatform()');assert.ok(run("objects.every(o=>o.kind==='platform'||o.kind==='skeleton')"),'Floating levels never have spikes or monsters');
+try {
+ for(const countRoll of [0,.4,.9]) {
+  for(const chosen of [0,.5,.99]) {
+   run('start();elapsed=40');
+   const rolls=[countRoll,.1,chosen];Math.random=()=>rolls.length?rolls.shift():.1;
+   run('spawnPlatform()');
+   assert.equal(run("objects.filter(o=>o.kind==='skeleton').length"),1,'Only one enemy in a platform group');
+   assert.equal(run("objects.filter(o=>o.kind==='platform').length"),1+Math.floor(countRoll*3));
+   assert.ok(run("objects.find(o=>o.kind==='skeleton').platform.kind==='platform'"));
+  }
+ }
+ run('start();elapsed=40');const rolls=[.9,.8];Math.random=()=>rolls.length?rolls.shift():.1;
+ run('spawnPlatform()');assert.equal(run("objects.filter(o=>o.kind!=='platform').length"),0,'Groups can remain clear');
+} finally {Math.random=originalRandom;}
+console.log('Passed: at most one occupied platform per group, with clear groups still possible.');
