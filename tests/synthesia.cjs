@@ -278,3 +278,13 @@ try {
 run('start();addEnemy("skeleton",500);defeatEnemy(objects[0])');assert.ok(run("objects.filter(o=>o.kind==='blueNote').every(o=>o.w===24&&o.h===32)"),'Note burst is twice as large');
 run('tickGuitarEffects(.8,0)');assert.equal(run("objects.filter(o=>o.kind==='blueNote').length"),7,'Burst remains visible longer');
 console.log('Passed: enemy-stage unlock, 40% reduced opportunities, platform pickup placement/clearance and larger lasting note burst.');
+for(const surface of [432,330]) {
+ run(`start();addEnemy('skeleton',2,${surface});defeatEnemy(objects[0]);objects[0].deathAge=2`);
+ let removed=0;const corpse=run('objects[0]');corpse.el.remove=()=>removed++;
+ run('tickGuitarEffects(.2,235)');
+ assert.ok(removed>0,'Offscreen skull DOM sprite is removed at ground and platform height');
+ assert.equal(run("objects.some(o=>o.kind==='skeleton')"),false);
+}
+run("start();addEnemy('monster',-40)");let orphanRemoved=0;run('objects[0]').el.remove=()=>orphanRemoved++;
+run('tickGuitarEffects(0,235)');assert.equal(orphanRemoved,1,'Generic offscreen cleanup cannot orphan an enemy sprite');
+console.log('Passed: offscreen defeated sprites and missed enemies leave no orphan DOM artifacts.');

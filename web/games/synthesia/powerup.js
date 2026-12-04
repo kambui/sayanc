@@ -93,5 +93,7 @@ function tickGuitarEffects(dt,speed){
    o.age+=dt;o.x+=(o.vx-speed)*dt;o.y+=o.vy*dt;o.vy+=100*dt;o.el.style.opacity=String(Math.max(0,1-o.age/1.1));position(o.el,o.x,o.y,o.w,o.h);if(o.age>=1.1){o.el.remove();o.x=-200;}
   }
  }
- objects=objects.filter(o=>o.x+o.w>=0);
+ // Always remove the DOM sprite before forgetting an offscreen object.
+ // Defeated enemies have a larger visual canvas than their collision box.
+ objects=objects.filter(o=>{if(o.x+o.w<0){o.el.remove();return false;}return true;});
 }
