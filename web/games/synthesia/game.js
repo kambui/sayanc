@@ -76,6 +76,7 @@ function add(kind, x, top, width, height, asset) {
   const o = {kind, x, y: top + (kind === 'spike' ? bottomPadding + 2 : 0), w: width, h: height, el, asset}; objects.push(o); position(el,x,o.y,width,height); return o;
 }
 const ENEMIES = {
+  eye: {idle:'eye-monster.png',height:32,width:32,walk:0,frames:[]},
   skeleton: {idle:'skeleton-idle.gif',attack:'skeleton-attack-fixed.gif',height:40,width:26,scale:40/204,canvas:320,foot:268,center:160,walk:0,duration:.42,impact:4,frames:[.08,.12,.12,.10]},
   monster: {idle:'blood-monster-walk.gif',attack:'blood-monster-attack.gif',height:40*.7,width:26,scale:(40*.7)/68,canvas:400,foot:232,center:192,walk:42,duration:.3,impact:4,frames:[.10,.10,.10]}
 };
@@ -84,6 +85,7 @@ for(const [kind,def] of Object.entries(ENEMIES)) {
   def.frames.forEach((_,i)=>{const img=document.createElement('img');img.src='assets/'+kind+'-attack-'+(def.impact+i)+'.png';});
 }
 function drawEnemy(o) {
+  if(o.kind==='eye'){position(o.el,o.x,o.y,o.w,o.h);return;}
   const def=ENEMIES[o.kind], scale=def.scale;
   // Preserve the source GIF canvas and anchor visible feet to the ground.
   position(o.el,o.x+o.w/2-def.center*scale,o.y+o.h+2-def.foot*scale,def.canvas*scale,def.canvas*scale);
@@ -91,10 +93,12 @@ function drawEnemy(o) {
 function addEnemy(kind,x=W+30,surface=FLOOR) {
   const def=ENEMIES[kind], o=add(kind,x,surface-def.height,def.width,def.height,def.idle);
   o.enemy=true; o.attacked=false; o.attackRemaining=0;
+  if(kind==='eye'){o.baseY=surface-def.height-3;o.phase=Math.random()*Math.PI*2;o.age=0;o.y=o.baseY;}
   o.el.style.transform='scaleX(-1)'; o.el.style.imageRendering='pixelated';
   drawEnemy(o); return o;
 }
 function attackEnemy(o) {
+  if(o.kind==='eye')return;
   if(o.attacked)return;
   o.attacked=true; o.attackRemaining=ENEMIES[o.kind].duration;
   o.el.src='assets/'+o.kind+'-attack-'+ENEMIES[o.kind].impact+'.png';
@@ -123,7 +127,8 @@ function spawn() {
   if(platformIn<=0 || objects.some(o=>o.kind==='platform'))return;
   if(objects.some(o=>o.kind==='note' && Math.abs(o.x-(W+30))<100))return;
   const choice=Math.random();
-  if(elapsed >= 21 && choice < (elapsed >= 30 ? .6 : .3)) addEnemy(elapsed >= 30 && choice >= .3 ? 'monster' : 'skeleton');
+  if(elapsed >= 45 && choice >= .6 && choice < .8) addEnemy('eye');
+  else if(elapsed >= 21 && choice < (elapsed >= 30 ? .6 : .3)) addEnemy(elapsed >= 30 && choice >= .3 ? 'monster' : 'skeleton');
   else {
   const tall = Math.random() > .5, h = tall ? 60 : 43, w = tall ? 30 : 42;
   add('spike', W + 30, FLOOR-h, w,h,tall ? 'obstacle--1.png' : 'obstacle--2.png');
@@ -181,6 +186,15 @@ function beginIntro() {
   $('crawl').hidden=false; drawCrawl(); syncAudio();
 }
 function overlap(a,b) { return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y; }
+function moveEye(o,dt,speed) {
+  o.age+=dt;
+  // Settle smoothly during approach, then stay low through the whole crossing.
+  // Use time-to-contact so speed increases never shorten the jump warning.
+  const timeToContact=(o.x-(PX+46))/speed;
+  const t=Math.max(0,Math.min(1,(timeToContact-.65)/.65));
+  const blend=t*t*(3-2*t);
+  o.y=o.baseY-48*(.5+.5*Math.sin(o.age*3.5+o.phase))*blend;
+}
 function update(dt) {
   elapsed += dt; const speed = runningSpeed(elapsed);
   const previousFeet=y+SIZE;
@@ -199,6 +213,7 @@ function update(dt) {
   for (const o of objects) {
     o.x -= (speed + (o.enemy && !o.attackRemaining ? ENEMIES[o.kind].walk : 0))*dt;
     if(o.enemy) {
+      if(o.kind==='eye')moveEye(o,dt,speed);
       advanceEnemyAttack(o,dt);
       // Attack once as the player reaches the enemy, including a safe overhead jump.
       if(body.x+body.w >= o.x && body.x <= o.x+o.w) attackEnemy(o);

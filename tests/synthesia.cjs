@@ -186,3 +186,22 @@ assert.ok(run("objects.every(o=>o.kind==='platform'||o.platform)"),'No base haza
 run('start();platformIn=-1;spawn()');assert.equal(run('objects.length'),0,'Pending platform section stops new ground hazards');
 assert.equal(run('spawnPlatform()'),true,'Clear section can spawn platforms');
 console.log('Passed: spawn scheduling preserves existing enemies and notes and separates ground/platform sections.');
+try {
+ Math.random=()=>.7;
+ run('start();elapsed=44.99;spawn()');assert.ok(run("objects.every(o=>o.kind!=='eye')"));
+ run('start();elapsed=45;spawn()');assert.equal(run('objects[0].kind'),'eye');
+} finally {Math.random=originalRandom;}
+for(const seconds of [45,120,240]) {
+ for(const phase of [0,Math.PI/2,Math.PI,Math.PI*1.5]) {
+  run(`start();elapsed=${seconds};spawnIn=100;noteSpawnIn=100;platformIn=100;addEnemy('eye',PX+24);objects[0].phase=${phase};update(0)`);
+  assert.equal(run('state'),'dying','Eye always blocks a grounded crossing, at every phase/speed');
+  run(`start();elapsed=${seconds};spawnIn=100;noteSpawnIn=100;platformIn=100;y=FLOOR-SIZE-90;grounded=false;addEnemy('eye',PX+24);objects[0].phase=${phase};update(0)`);
+  assert.equal(run('state'),'playing','Jump safely clears the eye');
+ }
+}
+run("start();addEnemy('eye',700);objects[0].phase=0;moveEye(objects[0],0,235)");
+const eyeY=run('objects[0].y');run('moveEye(objects[0],.3,235)');assert.notEqual(run('objects[0].y'),eyeY,'Eye bobs at distance');
+run('objects[0].x=PX+46+235*.5;moveEye(objects[0],.1,235)');assert.equal(run('objects[0].y'),run('objects[0].baseY'),'Eye settles before arrival');
+run('start();elapsed=45;spawnPlatform();spawn()');assert.ok(run("objects.every(o=>o.kind!=='eye')"),'No eye beneath platforms');
+assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/eye-monster.png'));
+console.log('Passed: eye unlock at 45 seconds, vertical movement, grounded collision and safe jump across phases/speeds, platform exclusion.');
