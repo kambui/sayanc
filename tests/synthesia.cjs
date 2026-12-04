@@ -251,3 +251,13 @@ run("collectGuitar();add('spike',PX+20,FLOOR-46,30,46,'obstacle--1.png');update(
 assert.equal(run('(strumBag=[],new Set(Array.from({length:8},nextStrum)).size)'),8,'Shuffle bag cycles all eight single strums');
 for(const name of ['guitar-run-sheet.png','guitar-attack-sheet.png','frost-spiral-sheet.png','frost-impact-sheet.png','skeleton-collapse-sheet.png','monster-collapse-sheet.png','guitar-pickup.png',...Array.from({length:8},(_,i)=>`guitar-strum-${i}.mp3`)])assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/'+name),name);
 console.log('Passed: guitar pickup/expiry/pause, enemy-only targeting, 2-second retries, midair misses and grounded hits, skull persistence, monster removal, eye fall, blue-note burst and shuffled strums.');
+let flashes=0,pickupSounds=0;
+elements.get('stage').classList.add=name=>{if(name==='guitar-flash')flashes++;};
+context.GameAudio.effect=name=>{if(name==='guitarPickup')pickupSounds++;};
+run('start();music=true;collectGuitar()');assert.equal(flashes,1);assert.equal(pickupSounds,1);
+run('tickGuitar(14.9)');assert.equal(flashes,1);
+run('tickGuitar(.2);drawGuitarPlayer()');assert.equal(flashes,2);assert.match(elements.get('player').style.backgroundImage,/run_cycle/);
+run('tickGuitar(.1);tickGuitar(.1)');assert.equal(flashes,2,'Expiry flashes once only');
+run('start();music=false;collectGuitar()');assert.equal(pickupSounds,1,'Pickup respects mute');
+assert.ok(fs.existsSync(__dirname+'/../web/games/synthesia/assets/guitar-pickup.mp3'));
+console.log('Passed: dedicated guitar pickup sound, mute and one-time expiry flash.');

@@ -4,10 +4,11 @@ let guitarTime=0,guitarCooldown=0,guitarAttackTime=0,guitarSpawnIn=12,strumBag=[
 const GUITAR_ASSETS=['guitar-run-sheet.png','guitar-attack-sheet.png','guitar-pickup.png','frost-spiral-sheet.png','frost-impact-sheet.png','skeleton-collapse-sheet.png','monster-collapse-sheet.png'];
 for(const name of GUITAR_ASSETS){const img=document.createElement('img');img.src='assets/'+name;}
 function resetGuitar(){guitarTime=0;guitarCooldown=0;guitarAttackTime=0;guitarSpawnIn=12;stage.classList.remove('guitar-flash');$('powerStatus').hidden=true;}
+function flashGuitar(){stage.classList.remove('guitar-flash');void stage.offsetWidth;stage.classList.add('guitar-flash');}
 function collectGuitar(){
  guitarTime=15;guitarCooldown=0;guitarAttackTime=0;
- stage.classList.remove('guitar-flash');void stage.offsetWidth;stage.classList.add('guitar-flash');
- if(music)GameAudio.effect('collect');
+ flashGuitar();
+ if(music)GameAudio.effect('guitarPickup');
 }
 function spawnGuitar(){
  if(guitarTime>0||objects.some(o=>o.kind==='guitar'))return false;
@@ -27,7 +28,9 @@ function nextStrum(){
  return 'strum'+strumBag.pop();
 }
 function tickGuitar(dt){
+ const hadGuitar=guitarTime>0;
  guitarTime=Math.max(0,guitarTime-dt);guitarCooldown=Math.max(0,guitarCooldown-dt);guitarAttackTime=Math.max(0,guitarAttackTime-dt);
+ if(hadGuitar&&guitarTime===0)flashGuitar();
  guitarSpawnIn-=dt;if(guitarSpawnIn<=0){guitarSpawnIn=spawnGuitar()?24+Math.random()*8:1;}
  $('powerStatus').hidden=guitarTime<=0;$('powerStatus').textContent='GUITAR '+Math.ceil(guitarTime)+'s';
  const target=objects.find(o=>o.enemy&&!o.defeated&&o.x>PX+40&&o.x<W&&o.y+o.h>0&&o.y<497);
