@@ -21,7 +21,7 @@ function updateHighScore() {
   $('highscore').textContent = 'High Score : ' + highScore;
   try { localStorage.setItem('synthesia-high-score', String(highScore)); } catch (_) {}
 }
-const runSheet = 'assets/player-run-no-horns.png', deathSheet = 'assets/player-death-no-horns.png';
+const runSheet = 'assets/run_cycle_row_2-sheet.png', deathSheet = 'assets/sequence_7-sheet.png';
 // Preload both sheets so the first death never flashes an unloaded image.
 for (const src of [runSheet, deathSheet, ...['skeleton-idle.gif','skeleton-attack-fixed.gif','blood-monster-walk.gif','blood-monster-attack.gif'].map(name => 'assets/'+name)]) { const image = document.createElement('img'); image.src = src; }
 function animateSprite(index, count) { spriteFrame = index; player.style.backgroundPosition = `${index / (count - 1) * 100}% 0`; }
@@ -119,32 +119,14 @@ function updateEnemiesAfterDeath(dt) {
   }
   objects=objects.filter(o=>{if(o.enemy && o.x+o.w<0){o.el.remove();return false;}return true;});
 }
-function clearEnemiesBelowSteps() {
-  const steps=objects.filter(o=>o.kind==='platform');
-  // Reserve a landing/run-up zone on both sides, even as the runner speeds up.
-  const gap=Math.max(180,runningSpeed(elapsed)*1.1);
-  objects=objects.filter(o=>{
-    const groundHazard=!o.platform && (o.enemy || o.kind==='spike');
-    const covered=(groundHazard && steps.length>0) || (o.enemy && steps.some(p=>{
-      const margin=groundHazard?gap:32;
-      return p!==o.platform && o.y>=p.y && o.x+o.w>p.x-margin && o.x<p.x+p.w+margin;
-    }));
-    if(covered)o.el.remove();
-    return !covered;
-  });
-}
 function spawn() {
+  if(platformIn<=0 || objects.some(o=>o.kind==='platform'))return;
+  if(objects.some(o=>o.kind==='note' && Math.abs(o.x-(W+30))<100))return;
   const choice=Math.random();
   if(elapsed >= 21 && choice < (elapsed >= 30 ? .6 : .3)) addEnemy(elapsed >= 30 && choice >= .3 ? 'monster' : 'skeleton');
   else {
   const tall = Math.random() > .5, h = tall ? 60 : 43, w = tall ? 30 : 42;
   add('spike', W + 30, FLOOR-h, w,h,tall ? 'obstacle--1.png' : 'obstacle--2.png');
-  }
-  clearEnemiesBelowSteps();
-  // Keep low notes clear of a newly generated obstacle's landing zone.
-  for (const note of objects) {
-    if (note.kind === 'note' && Math.abs(note.x - (W + 30)) < 100)
-      note.y = Math.min(note.y, FLOOR - 155);
   }
 }
 function spawnNote() {
@@ -173,9 +155,11 @@ function spawnPlatformStep(x,surface,hasEnemy=false) {
     const hazard=addEnemy('skeleton',x,o.y);
     hazard.platform=o;
   }
-  for(const note of objects)if(note.kind==='note' && overlap(note,{x:o.x-40,y:o.y-40,w:o.w+80,h:o.h+80})){note.x=-100;note.el.remove();}
 }
 function spawnPlatform() {
+  // Wait for existing hazards to leave instead of deleting them on screen.
+  if(objects.some(o=>o.kind==='platform' || o.enemy || o.kind==='spike'))return false;
+  if(objects.some(o=>o.kind==='note' && o.x+o.w>W-60))return false;
   const count=1+Math.floor(Math.random()*3);
   // Choose at most one occupied step for the entire group.
   const enemyStep=elapsed>=21 && Math.random()<.4 ? Math.floor(Math.random()*count) : -1;
@@ -185,7 +169,7 @@ function spawnPlatform() {
     const platform=objects[before];
     x+=platform.w*.72;surface-=62+Math.random()*12;
   }
-  clearEnemiesBelowSteps();
+  return true;
 }
 function drawCrawl() {
   const height=stage.clientHeight||497, textHeight=$('crawlText').offsetHeight||500;
@@ -207,10 +191,9 @@ function update(dt) {
     const nextX=p.x-speed*dt;
     if(vy>=0 && PX+46>nextX && PX+19<nextX+p.w && previousFeet<=p.y+1 && y+SIZE>=p.y){y=p.y-SIZE;vy=0;grounded=true;}
   }
-  platformIn-=dt;if(platformIn<=0){spawnPlatform();platformIn=5+Math.random()*3;}
+  platformIn-=dt;if(platformIn<=0 && spawnPlatform()){platformIn=5+Math.random()*3;}
   spawnIn -= dt; if (spawnIn <= 0) { spawn(); spawnIn = 1.45 + Math.random()*.65; }
   noteSpawnIn -= dt; if (noteSpawnIn <= 0) { spawnNote(); noteSpawnIn = nextNoteDelay(); }
-  clearEnemiesBelowSteps();
   const body = {x:PX+19,y:y+26,w:27,h:38};
   for (const o of objects) {
     o.x -= (speed + (o.enemy && !o.attackRemaining ? ENEMIES[o.kind].walk : 0))*dt;
