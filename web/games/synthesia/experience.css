@@ -43,3 +43,4 @@ header .brand,header .page-title{font-family:'Segoe UI',Arial,sans-serif;font-we
 #stage button,.settings #mic,.settings #music,.settings #mic[aria-pressed="true"],.settings #music[aria-pressed="true"]{background:#caa263;box-shadow:inset 0 0 0 2px #39251b,inset 0 -5px #a67b43;text-shadow:none}
 #stage button:hover,.settings #mic:hover,.settings #music:hover{background:#dfb77a}
 #stage button:active,.settings #mic:active,.settings #music:active{box-shadow:inset 0 0 0 2px #39251b,inset 0 4px #a67b43}
+#crawlText .game-instructions{font-size:.88em;line-height:1.5}
