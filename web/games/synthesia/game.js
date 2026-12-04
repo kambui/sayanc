@@ -153,9 +153,9 @@ function spawnPlatformStep(x,surface) {
   face.style.backgroundSize=long?'113% 218%':'167% 214%';
   face.style.backgroundPosition=long?'49.6% 52.8%':'49.9% 54%';
   position(face,o.x,o.y,o.w,o.h);
-  if(Math.random()<.65) {
+  if(elapsed>=21 && Math.random()<.4) {
     const x=o.x+width*.65;
-    const hazard=elapsed>=21 && Math.random()<.5 ? addEnemy('skeleton',x,o.y) : add('spike',x,o.y-35,28,35,'obstacle--2.png');
+    const hazard=addEnemy('skeleton',x,o.y);
     hazard.platform=o;
   }
   for(const note of objects)if(note.kind==='note' && overlap(note,{x:o.x-40,y:o.y-40,w:o.w+80,h:o.h+80})){note.x=-100;note.el.remove();}
@@ -171,8 +171,8 @@ function spawnPlatform() {
 }
 function drawCrawl() {
   const height=stage.clientHeight||497, textHeight=$('crawlText').offsetHeight||500;
-  const distance=height+20-(introTime/32)*(height+20+textHeight+height*.4);
-  $('crawlText').style.transform='translateY('+distance+'px) perspective(700px) rotateX(32deg)';
+  const distance=height+4-(introTime/16)*(height+textHeight+8);
+  $('crawlText').style.transform='translateY('+distance+'px)';
 }
 function beginIntro() {
   introTime=0; showScreen('crawl',null,'SKIP');overlay.style.background='#000';
@@ -231,7 +231,7 @@ function frame(now) {
   if(state==='crawl') {
     introTime+=document.hidden?0:dt;
     drawCrawl();
-    if(introTime>=32){$('crawl').hidden=true;start();}
+    if(introTime>=16){$('crawl').hidden=true;start();}
   }
   if(state === 'playing') { update(dt); if(state === 'playing') animateSprite(Math.floor(elapsed/.09)%8,8); }
   else if(state === 'dying') {

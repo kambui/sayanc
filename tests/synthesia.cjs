@@ -143,7 +143,7 @@ console.log('Passed: platform landing/jump-through, platform hazards, note clear
 const events=[];context.GameAudio.effect=name=>events.push(name);
 run("start();add('note',PX+20,FLOOR-50,32,35,'sprite point.png');update(0)");assert.equal(events.pop(),'collect');
 for(const [kind,sound] of [['skeleton','slash'],['monster','chomp']]){events.length=0;run(`start();addEnemy('${kind}',PX+20);update(0);attackEnemy(objects[0])`);assert.deepEqual(events,[sound]);}
-run('beginIntro();introTime=31.99;frame(20000)');assert.equal(run('state'),'playing','Crawl finishes into gameplay automatically');assert.ok(run('elapsed<.1'),'Intro does not consume the safe opening time');
+run('beginIntro();introTime=15.99;frame(20000)');assert.equal(run('state'),'playing','Crawl finishes into gameplay automatically');assert.ok(run('elapsed<.1'),'Intro does not consume the safe opening time');
 console.log('Passed: collection and one-shot impact audio triggers, automatic crawl transition.');
 try {
  for(const [random,count] of [[0,1],[.4,2],[.9,3]]) {
@@ -153,3 +153,5 @@ try {
  }
 } finally {Math.random=originalRandom;}
 console.log('Passed: randomized one-, two-, and three-platform ascending groups.');
+
+run('start();elapsed=40;for(let i=0;i<30;i++)spawnPlatform()');assert.ok(run("objects.every(o=>o.kind==='platform'||o.kind==='skeleton')"),'Floating levels never have spikes or monsters');

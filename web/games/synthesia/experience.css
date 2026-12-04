@@ -16,3 +16,18 @@ body{isolation:isolate}
 
 #overlay[data-screen="menu"] #start{top:65%}
 #overlay[data-screen="menu"] #quit{top:calc(65% + clamp(38px,6.076cqw,46px) + 12px)}
+@font-face{font-family:GamePixel;src:url('assets/VT323-Regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+body,button,input,.brand,.page-title,#start,#quit,#title,.hud,#crawlText,.game-note,.music-credit,.settings,#micStatus{font-family:GamePixel,monospace;font-weight:400;font-style:normal;font-variant-numeric:tabular-nums}
+body{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;padding:0 0 8px;overflow-x:hidden}
+header{margin:0;flex:none}.topbar{padding:8px 24px}header .brand img{width:44px;height:44px}.brand{font-size:26px}.page-title{font-size:22px}
+#stage{flex:none;margin:0;max-width:calc(100% - 16px);height:auto}
+#start,#quit{font-size:24px}.hud{font-size:clamp(16px,3cqw,28px)}#title{font-size:clamp(28px,6cqw,60px)}
+.game-note{font-size:20px;line-height:1.15;margin:0;padding:0 16px;max-width:1000px}
+.music-credit{font-size:18px;line-height:1.1;margin:0;padding:0 12px}
+.settings{font-size:20px;gap:10px;margin:0;padding:0 12px;line-height:1}.settings button{font-size:22px}.settings #mic{min-height:38px;padding:7px 16px}.settings #music{width:38px;height:38px;padding:8px}
+#micStatus{font-size:18px;line-height:1.1;margin:0 12px}
+#crawl{mask-image:linear-gradient(transparent,#000 5%,#000 100%)}
+#crawlText{font-size:clamp(16px,3.5cqw,30px);line-height:1.35;text-align:center;letter-spacing:0;transform-origin:center}
+#crawlText p{margin:0 0 1.2em}#crawlText p:last-child{margin-bottom:0}
+#overlay[data-screen="crawl"] #start{font-size:18px}
+@media(max-width:600px){body{gap:6px}.topbar{padding:6px 12px}.brand{font-size:22px}header .brand img{width:32px;height:32px}.page-title{font-size:18px}.game-note{font-size:18px}.music-credit{font-size:16px}.settings{font-size:18px;gap:8px}#start,#quit{font-size:20px;height:30px;width:120px}#overlay[data-screen="menu"] #quit{top:calc(65% + 36px)}}
