@@ -291,12 +291,12 @@ console.log('Passed: offscreen defeated sprites and missed enemies leave no orph
 try {
  for(const seconds of [0,21,30,45,50,90,300]) {
   const counts={spike:0,skeleton:0,monster:0,eye:0};
-  for(let i=0;i<100;i++){Math.random=()=> (i+.5)/100;run(`start();elapsed=${seconds};spawn()`);counts[run('objects[0].kind')]++;}
+  for(let i=0;i<200;i++){Math.random=()=> (i+.5)/200;run(`start();elapsed=${seconds};spawn()`);counts[run('objects[0].kind')]++;}
   assert.ok(counts.spike>=20,'Spikes remain possible at every stage, including late game');
-  if(seconds>=50)assert.deepEqual(counts,{spike:20,skeleton:20,monster:20,eye:40});
+  if(seconds>=50)assert.deepEqual(counts,{spike:70,skeleton:25,monster:25,eye:80});
  }
  Math.random=()=>.9;
  run('start();elapsed=90;spawnPlatform();spawn()');assert.ok(run("objects.every(o=>o.kind!=='spike')"),'No spikes below floating platforms');
  run("start();elapsed=90;addEnemy('eye');spawn()");assert.ok(run("objects.every(o=>o.kind!=='spike')"),'Eye encounter retains its safe spacing');
 }finally{Math.random=originalRandom;}
-console.log('Passed: spike chance remains nonzero at all stages, late enemy mix totals 80%, platform and eye encounter safety preserved.');
+console.log('Passed: spike chance remains nonzero at all stages, late spike chance is 35%, platform and eye encounter safety preserved.');

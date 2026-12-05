@@ -130,10 +130,10 @@ function spawn() {
   if(platformIn<=0 || objects.some(o=>o.kind==='platform'))return;
   if(objects.some(o=>(o.kind==='note'||o.kind==='guitar') && Math.abs(o.x-(W+30))<100))return;
   const choice=Math.random();
-  // Keep 20% for spikes after 50s: skeleton 20%, monster 20%, eye 40%.
-  const enemyShare=elapsed>=50?.4:elapsed>=30?.6:.3;
-  const skeletonShare=elapsed>=50?.2:.3;
-  if(elapsed >= 45 && choice >= enemyShare && choice < .8) {
+  // Keep 35% for spikes after 50s: skeleton 12.5%, monster 12.5%, eye 40%.
+  const enemyShare=elapsed>=50?.25:elapsed>=30?.6:.3;
+  const skeletonShare=elapsed>=50?.125:.3;
+  if(elapsed >= 45 && choice >= enemyShare && choice < (elapsed>=50?.65:.8)) {
     if(objects.some(o=>o.enemy||o.kind==='spike'))return;
     addEnemy('eye');
   }
