@@ -130,12 +130,14 @@ function spawn() {
   if(platformIn<=0 || objects.some(o=>o.kind==='platform'))return;
   if(objects.some(o=>(o.kind==='note'||o.kind==='guitar') && Math.abs(o.x-(W+30))<100))return;
   const choice=Math.random();
-  // Double the eye's share of eligible ground encounters after 50 seconds.
-  if(elapsed >= 45 && choice >= .6 && choice < (elapsed >= 50 ? 1 : .8)) {
+  // Keep 20% for spikes after 50s: skeleton 20%, monster 20%, eye 40%.
+  const enemyShare=elapsed>=50?.4:elapsed>=30?.6:.3;
+  const skeletonShare=elapsed>=50?.2:.3;
+  if(elapsed >= 45 && choice >= enemyShare && choice < .8) {
     if(objects.some(o=>o.enemy||o.kind==='spike'))return;
     addEnemy('eye');
   }
-  else if(elapsed >= 21 && choice < (elapsed >= 30 ? .6 : .3)) addEnemy(elapsed >= 30 && choice >= .3 ? 'monster' : 'skeleton');
+  else if(elapsed >= 21 && choice < enemyShare) addEnemy(elapsed >= 30 && choice >= skeletonShare ? 'monster' : 'skeleton');
   else {
   const tall = Math.random() > .5, h = tall ? 60 : 43, w = tall ? 30 : 42;
   add('spike', W + 30, FLOOR-h, w,h,tall ? 'obstacle--1.png' : 'obstacle--2.png');
