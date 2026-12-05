@@ -1,0 +1,9 @@
+Synthesia soundtrack sources
+===========================
+Downloaded from the official Fesliyan Studios track pages, using the full versions corresponding to the requested compilation chapters:
+- Funny Bit — David Renda (intro/menu/crawl): https://www.fesliyanstudios.com/royalty-free-music/download/funny-bit/2399
+- Boss Time — David Renda (gameplay): https://www.fesliyanstudios.com/royalty-free-music/download/boss-time/2340
+- Retro Forest, Slower Tempo — David Fesliyan (death/game over): https://www.fesliyanstudios.com/royalty-free-music/download/retro-forest/451 (alternate track 453)
+Policy: https://www.fesliyanstudios.com/policy
+Visible credit appears below the game description. Commercial use requires the owner's commercial license/donation under the provider's policy.
+Audio buffers trim silent edges and use a 60ms overlapped loop seam to avoid a pause at the boundary. Sound effects are supplied by the owner and trimmed at decode time, then triggered with the impact PNG frame.

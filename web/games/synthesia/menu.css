@@ -1,0 +1,8 @@
+/* Existing cave artwork keeps the menu in the same rocky world as gameplay. */
+#overlay[data-screen="menu"]{background:#321d19 url('assets/base cave 2.png') center/100% 100%!important;overflow:hidden}
+#overlay[data-screen="menu"]::before{content:'';position:absolute;inset:0;pointer-events:none;background:url('assets/background menu 2.png') center/100% 100% no-repeat;mix-blend-mode:screen;clip-path:inset(0 0 42% 0)}
+#overlay[data-screen="menu"]::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 55px 20px #160b09a8;border:8px solid #492a22}
+#overlay[data-screen="menu"] #start,#overlay[data-screen="menu"] #quit{z-index:1}
+#overlay[data-screen="menu"]::before{display:none}
+.menu-logo{display:none}
+#overlay[data-screen="menu"] .menu-logo{display:block;position:absolute;top:25%;left:0;width:100%;text-align:center;font-family:GamePixel,monospace;font-size:clamp(36px,10cqw,92px);letter-spacing:.09em;color:#f4d38e;text-shadow:3px 0 #43251b,-3px 0 #43251b,0 3px #43251b,0 -3px #43251b,5px 6px #160c09;line-height:1;z-index:1}
