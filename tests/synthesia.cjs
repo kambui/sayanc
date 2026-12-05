@@ -5,6 +5,7 @@ const elements = new Map();
 const handlers = {};
 function el() { return {classList:{remove(){},add(){}},style:{},value:10,textContent:'',hidden:false,disabled:false,addEventListener(){},setAttribute(){},focus(){},blur(){},remove(){},appendChild(){},pause(){},play(){return Promise.resolve();}}; }
 const context = vm.createContext({GameAudio:{setMusic(){},unlock(){},effect(){},stop(){}},document:{getElementById(id){if(!elements.has(id))elements.set(id,el());return elements.get(id);},createElement:el,addEventListener(name,fn){handlers[name]=fn;},querySelectorAll(){return [];}},window:{addEventListener(){}},localStorage:{getItem(){return null;},setItem(){}},navigator:{},requestAnimationFrame(){},Float32Array,Math});
+vm.runInContext(fs.readFileSync(__dirname+'/../web/games/synthesia/bats.js','utf8'),context);
 vm.runInContext(fs.readFileSync(__dirname+'/../web/games/synthesia/powerup.js','utf8'),context);
 vm.runInContext(fs.readFileSync(__dirname+'/../web/games/synthesia/game.js','utf8'),context);
 const run = code => vm.runInContext(code,context);
@@ -309,3 +310,32 @@ const eyeSize=run('objects[0].el.style.width');run('defeatEnemy(objects[0]);tick
 assert.match(run('objects[0].el.style.backgroundImage'),/eyeball-idle-sheet/,'Fall uses same character, not second sequence');
 assert.equal(run('objects[0].el.style.width'),eyeSize,'Death preserves sprite scale');
 console.log('Passed: six-frame eye idle animation remains active during firing and falling death, with unchanged scale.');
+run('start();elapsed=1000');assert.equal(run('batsUnlocked()'),false);
+run("elapsed=60;addEnemy('eye');elapsed=89.99");assert.equal(run('batsUnlocked()'),false);
+run("addEnemy('eye');elapsed=90");assert.equal(run('batsUnlocked()'),true);
+assert.equal(run('firstEyeAt'),60,'Later eyes do not reset the bat unlock');
+run('start()');assert.equal(run('firstEyeAt'),null);
+try {
+ for(let variant=0;variant<3;variant++){
+  Math.random=()=> (variant+.5)/3;
+  run("start();elapsed=90;firstEyeAt=60;spawn()");
+  assert.equal(run('objects[0].kind'),'bat');assert.equal(run('objects[0].variant'),variant);
+  run("addEnemy('bat');spawn()");assert.equal(run("objects.filter(o=>o.kind==='bat').length"),1);
+  assert.equal(run('spawnPlatform()'),false,'No platforms during bat encounter');
+  run('moveBat(objects[0],1);drawEnemy(objects[0])');assert.equal(run('objects[0].batState'),'hang');
+  run('moveBat(objects[0],.2);drawEnemy(objects[0])');assert.match(run('objects[0].el.style.backgroundImage'),/release/);
+  run('moveBat(objects[0],1.41);drawEnemy(objects[0])');assert.equal(run('objects[0].batState'),'fly');
+  run('objects[0].x=PX+20;y=FLOOR-SIZE-90;moveBat(objects[0],0);update(0)');
+  assert.equal(run('state'),'playing','Jump clears low bat pass');
+  run('y=FLOOR-SIZE;update(0)');assert.equal(run('state'),'dying','Grounded contact is dangerous');
+  run("start();addEnemy('bat');objects[0].batAge=3;objects[0].x=PX+200;moveBat(objects[0],0);collectGuitar();tickGuitar(0)");
+  assert.ok(run("objects.some(o=>o.kind==='frost')"),'Guitar targets bat');
+  for(let step=0;step<30&&!run('objects[0].defeated');step++)run('tickGuitarEffects(.02,0)');
+  assert.equal(run('objects[0].defeated'),true,'Frost kills bat');
+  run('tickGuitarEffects(.1,0)');assert.match(run('objects[0].el.style.backgroundImage'),new RegExp(`bat-${variant}-death`));
+  run("addEnemy('bat')");assert.equal(run("objects.filter(o=>o.kind==='bat').length"),1,'Death must finish before another bat');
+  run('tickGuitarEffects(1.1,0)');assert.equal(run("objects.some(o=>o.kind==='bat')"),false);
+ }
+}finally{Math.random=originalRandom;}
+for(let variant=0;variant<3;variant++)for(const state of ['hang','release','fly','death'])assert.ok(fs.existsSync(__dirname+`/../web/games/synthesia/assets/bat-${variant}-${state}-sheet.png`));
+console.log('Passed: actual first-eye +30s unlock, three bat variants, single bat, hang/release/fly states, safe jump, grounded collision, guitar hit and one-shot death.');

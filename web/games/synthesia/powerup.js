@@ -60,7 +60,7 @@ function defeatEnemy(o){
   n.age=0;n.vx=Math.cos(i/7*Math.PI*2)*125;n.vy=Math.sin(i/7*Math.PI*2)*125-35;
   n.el.style.filter='brightness(0) saturate(100%) invert(79%) sepia(60%) saturate(1100%) hue-rotate(155deg)';
  }
- if(o.kind==='eye')return;
+ if(o.kind==='eye'||o.kind==='bat')return;
  const face=document.createElement('div');face.className='sprite';o.el.remove();o.el=face;stage.appendChild(face);face.style.transform='scaleX(-1)';
  o.deathFrames=o.kind==='skeleton'?16:15;
  face.style.backgroundImage=`url(assets/${o.kind==='skeleton'?'skeleton':'monster'}-collapse-sheet.png)`;
@@ -68,6 +68,10 @@ function defeatEnemy(o){
 }
 function tickDefeated(o,dt,speed){
  o.deathAge+=dt;o.x-=speed*dt;
+ if(o.kind==='bat'){
+  drawBat(o);
+  if(o.deathAge>=1.1){o.el.remove();o.x=-100;}return;
+ }
  if(o.kind==='eye'){
   o.fallSpeed+=900*dt;o.y+=o.fallSpeed*dt;o.el.style.transform=`rotate(${o.deathAge*240}deg)`;drawEnemy(o);
   if(o.y>520){o.el.remove();o.x=-100;}return;

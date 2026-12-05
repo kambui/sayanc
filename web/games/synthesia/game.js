@@ -41,6 +41,7 @@ function syncAudio() {
   GameAudio.setMusic(music, ['playing','paused'].includes(state) ? 'game' : ['dying','over'].includes(state) ? 'over' : 'intro');
 }
 function start() {
+  resetBats();
   resetGuitar();
   $('crawl').hidden=true;
   $('deathAudio').pause(); $('deathAudio').currentTime = 0;
@@ -78,6 +79,7 @@ function add(kind, x, top, width, height, asset) {
   const o = {kind, x, y: top + (kind === 'spike' ? bottomPadding + 2 : 0), w: width, h: height, el, asset}; objects.push(o); position(el,x,o.y,width,height); return o;
 }
 const ENEMIES = {
+  bat: {idle:'bat-0-hang-sheet.png',height:30,width:34,walk:0,frames:[]},
   eye: {idle:'eyeball-idle-sheet.png',height:32,width:32,walk:0,frames:[]},
   skeleton: {idle:'skeleton-idle.gif',attack:'skeleton-attack-fixed.gif',height:40,width:26,scale:40/204,canvas:320,foot:268,center:160,walk:0,duration:.42,impact:4,frames:[.08,.12,.12,.10]},
   monster: {idle:'blood-monster-walk.gif',attack:'blood-monster-attack.gif',height:40*.7,width:26,scale:(40*.7)/68,canvas:400,foot:232,center:192,walk:42,duration:.3,impact:4,frames:[.10,.10,.10]}
@@ -87,6 +89,7 @@ for(const [kind,def] of Object.entries(ENEMIES)) {
   def.frames.forEach((_,i)=>{const img=document.createElement('img');img.src='assets/'+kind+'-attack-'+(def.impact+i)+'.png';});
 }
 function drawEnemy(o) {
+  if(o.kind==='bat'){drawBat(o);return;}
   if(o.kind==='eye'){
     o.el.style.backgroundPosition=`${Math.floor(((o.age||0)+(o.deathAge||0))/.12)%6/5*100}% 0`;
     position(o.el,o.x-16,o.y-16,64,64);return;
@@ -96,9 +99,12 @@ function drawEnemy(o) {
   position(o.el,o.x+o.w/2-def.center*scale,o.y+o.h+2-def.foot*scale,def.canvas*scale,def.canvas*scale);
 }
 function addEnemy(kind,x=W+30,surface=FLOOR) {
+  if(kind==='bat'&&objects.some(o=>o.kind==='bat'))return null;
   const def=ENEMIES[kind], o=add(kind,x,surface-def.height,def.width,def.height,def.idle);
   o.enemy=true; o.attacked=false; o.attackRemaining=0;
+  if(kind==='bat')setupBat(o);
   if(kind==='eye'){
+    if(firstEyeAt===null)firstEyeAt=elapsed;
     o.x=W-130;o.baseY=surface-def.height-3;o.age=0;o.y=-48;o.fired=false;o.advanceAt=Infinity;
     const face=document.createElement('div');face.className='sprite';o.el.remove();o.el=face;stage.appendChild(face);
     face.style.backgroundImage='url(assets/eyeball-idle-sheet.png)';face.style.backgroundSize='600% 100%';face.style.backgroundRepeat='no-repeat';
@@ -107,7 +113,7 @@ function addEnemy(kind,x=W+30,surface=FLOOR) {
   drawEnemy(o); return o;
 }
 function attackEnemy(o) {
-  if(o.kind==='eye')return;
+  if(o.kind==='eye'||o.kind==='bat')return;
   if(o.attacked)return;
   o.attacked=true; o.attackRemaining=ENEMIES[o.kind].duration;
   o.el.src='assets/'+o.kind+'-attack-'+ENEMIES[o.kind].impact+'.png';
@@ -126,6 +132,7 @@ function advanceEnemyAttack(o,dt) {
 function updateEnemiesAfterDeath(dt) {
   for(const o of objects) {
     if(!o.enemy)continue;
+    if(o.kind==='bat'){moveBat(o,dt);drawEnemy(o);continue;}
     advanceEnemyAttack(o,dt);
     if(!o.attackRemaining)o.x-=ENEMIES[o.kind].walk*dt;
     drawEnemy(o);
@@ -133,10 +140,14 @@ function updateEnemiesAfterDeath(dt) {
   objects=objects.filter(o=>{if(o.enemy && o.x+o.w<0){o.el.remove();return false;}return true;});
 }
 function spawn() {
-  if(objects.some(o=>o.kind==='eye'||o.kind==='fire'))return;
+  if(objects.some(o=>o.kind==='eye'||o.kind==='fire'||o.kind==='bat'))return;
   if(platformIn<=0 || objects.some(o=>o.kind==='platform'))return;
   if(objects.some(o=>(o.kind==='note'||o.kind==='guitar') && Math.abs(o.x-(W+30))<100))return;
   const choice=Math.random();
+  if(batsUnlocked()&&(!batIntroduced||choice<.09)){
+    if(objects.some(o=>o.enemy||o.kind==='spike'))return;
+    addEnemy('bat');return;
+  }
   // Keep 35% for spikes after 50s: skeleton 12.5%, monster 12.5%, eye 40%.
   const enemyShare=elapsed>=50?.25:elapsed>=30?.6:.3;
   const skeletonShare=elapsed>=50?.125:.3;
@@ -257,8 +268,9 @@ function update(dt) {
       if(overlap(body,{x:o.x+19,y:o.y+25,w:18,h:14})){impactFire(o);finish();break;}
       continue;
     }
-    if(o.kind!=='eye')o.x -= (speed + (o.enemy && !o.attackRemaining ? ENEMIES[o.kind].walk : 0))*dt;
+    if(o.kind!=='eye'&&o.kind!=='bat')o.x -= (speed + (o.enemy && !o.attackRemaining ? ENEMIES[o.kind].walk : 0))*dt;
     if(o.enemy) {
+      if(o.kind==='bat')moveBat(o,dt);
       if(o.kind==='eye')moveEye(o,dt,speed);
       advanceEnemyAttack(o,dt);
       // Attack once as the player reaches the enemy, including a safe overhead jump.
