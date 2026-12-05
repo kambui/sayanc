@@ -59,7 +59,7 @@ function showScreen(next, asset, button, title = '') {
 }
 function finish() {
   if (state !== 'playing') return;
-  guitarTime=0;guitarAttackTime=0;$('powerStatus').hidden=true;
+  guitarTime=0;guitarAttackTime=0;
   $('deathAudio').currentTime = 0;
   if(music) $('deathAudio').play().catch(() => {});
   state = 'dying'; deathTime = 0;
