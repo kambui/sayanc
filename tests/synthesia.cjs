@@ -323,12 +323,12 @@ try {
   run("addEnemy('bat');spawn()");assert.equal(run("objects.filter(o=>o.kind==='bat').length"),1);
   assert.equal(run('spawnPlatform()'),false,'No platforms during bat encounter');
   run('moveBat(objects[0],1);drawEnemy(objects[0])');assert.equal(run('objects[0].batState'),'hang');
-  run('moveBat(objects[0],.2);drawEnemy(objects[0])');assert.match(run('objects[0].el.style.backgroundImage'),/release/);
-  run('moveBat(objects[0],1.41);drawEnemy(objects[0])');assert.equal(run('objects[0].batState'),'fly');
+  run('moveBat(objects[0],1.6);drawEnemy(objects[0])');assert.match(run('objects[0].el.style.backgroundImage'),/release/);
+  run('moveBat(objects[0],.5);drawEnemy(objects[0])');assert.equal(run('objects[0].batState'),'fly');
   run('objects[0].x=PX+20;y=FLOOR-SIZE-90;moveBat(objects[0],0);update(0)');
   assert.equal(run('state'),'playing','Jump clears low bat pass');
   run('y=FLOOR-SIZE;update(0)');assert.equal(run('state'),'dying','Grounded contact is dangerous');
-  run("start();addEnemy('bat');objects[0].batAge=3;objects[0].x=PX+200;moveBat(objects[0],0);collectGuitar();tickGuitar(0)");
+  run("start();addEnemy('bat');objects[0].batAge=3.1;objects[0].x=PX+200;moveBat(objects[0],0);collectGuitar();tickGuitar(0)");
   assert.ok(run("objects.some(o=>o.kind==='frost')"),'Guitar targets bat');
   for(let step=0;step<30&&!run('objects[0].defeated');step++)run('tickGuitarEffects(.02,0)');
   assert.equal(run('objects[0].defeated'),true,'Frost kills bat');
@@ -339,3 +339,23 @@ try {
 }finally{Math.random=originalRandom;}
 for(let variant=0;variant<3;variant++)for(const state of ['hang','release','fly','death'])assert.ok(fs.existsSync(__dirname+`/../web/games/synthesia/assets/bat-${variant}-${state}-sheet.png`));
 console.log('Passed: actual first-eye +30s unlock, three bat variants, single bat, hang/release/fly states, safe jump, grounded collision, guitar hit and one-shot death.');
+run("start();addEnemy('eye')");assert.equal(run('objects[0].el.style.transform'),'scaleX(1)');
+const batCalls=[];context.GameAudio.effect=name=>batCalls.push(name);
+run("start();music=true;addEnemy('bat');moveBat(objects[0],2.49)");
+assert.equal(run('objects[0].y'),12);assert.equal(batCalls.length,0);
+run('moveBat(objects[0],.02);moveBat(objects[0],.3);moveBat(objects[0],.3)');
+assert.equal(batCalls.length,1);assert.equal(run('objects[0].batState'),'fly');
+assert.ok(run('objects[0].y>390'),'Quick drop reaches a jumpable low flight path');
+for(let i=0;i<30;i++)run('batSqueak()');
+assert.ok(batCalls.every((name,i)=>/^bat[0-4]$/.test(name)&&(!i||name!==batCalls[i-1])));
+run('music=false;batSqueak()');assert.equal(batCalls.length,31,'Mute suppresses squeak');
+try{
+ const counts={bat:0,eye:0,spike:0,skeleton:0,monster:0};
+ for(let i=0;i<200;i++){
+  Math.random=()=> (i+.5)/200;
+  run('start();elapsed=90;firstEyeAt=60;batIntroduced=true;spawn()');counts[run('objects[0].kind')]++;
+ }
+ assert.deepEqual(counts,{bat:40,eye:40,spike:70,skeleton:25,monster:25});
+}finally{Math.random=originalRandom;}
+for(let i=0;i<5;i++)assert.ok(fs.existsSync(__dirname+`/../web/games/synthesia/assets/bat-squeak-${i}.mp3`));
+console.log('Passed: eye facing, longer ceiling hang, rapid descent, one randomized squeak per drop, mute and equal bat/eye odds.');

@@ -109,7 +109,7 @@ function addEnemy(kind,x=W+30,surface=FLOOR) {
     const face=document.createElement('div');face.className='sprite';o.el.remove();o.el=face;stage.appendChild(face);
     face.style.backgroundImage='url(assets/eyeball-idle-sheet.png)';face.style.backgroundSize='600% 100%';face.style.backgroundRepeat='no-repeat';
   }
-  o.el.style.transform='scaleX(-1)'; o.el.style.imageRendering='pixelated';
+  o.el.style.transform=kind==='eye'?'scaleX(1)':'scaleX(-1)'; o.el.style.imageRendering='pixelated';
   drawEnemy(o); return o;
 }
 function attackEnemy(o) {
@@ -144,11 +144,12 @@ function spawn() {
   if(platformIn<=0 || objects.some(o=>o.kind==='platform'))return;
   if(objects.some(o=>(o.kind==='note'||o.kind==='guitar') && Math.abs(o.x-(W+30))<100))return;
   const choice=Math.random();
-  if(batsUnlocked()&&(!batIntroduced||choice<.09)){
+  if(batsUnlocked()&&(!batIntroduced||(choice>=.25&&choice<.45))){
     if(objects.some(o=>o.enemy||o.kind==='spike'))return;
     addEnemy('bat');return;
   }
-  // Keep 35% for spikes after 50s: skeleton 12.5%, monster 12.5%, eye 40%.
+  // Once bats unlock, share the flying-enemy pool equally: eye 20%, bat 20%.
+  // Preserve spikes at 35% and each ground enemy at 12.5%.
   const enemyShare=elapsed>=50?.25:elapsed>=30?.6:.3;
   const skeletonShare=elapsed>=50?.125:.3;
   if(elapsed >= 45 && choice >= enemyShare && choice < (elapsed>=50?.65:.8)) {

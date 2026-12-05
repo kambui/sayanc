@@ -4,6 +4,7 @@ const GameAudio=(()=>{
  const buffers={};
  const files={intro:'intro-music.mp3',game:'game-music.mp3',over:'over-music.mp3',collect:'collect.mp3',slash:'slash.mp3',chomp:'chomp.mp3',fire:'fireball-whoosh.mp3',guitarPickup:'guitar-pickup.mp3'};
  for(let i=0;i<8;i++)files['strum'+i]='guitar-strum-'+i+'.mp3';
+ for(let i=0;i<5;i++)files['bat'+i]='bat-squeak-'+i+'.mp3';
  function trim(buffer,loop){
   const channels=Array.from({length:buffer.numberOfChannels},(_,c)=>buffer.getChannelData(c));
   let first=0,last=buffer.length-1;const threshold=.002;
