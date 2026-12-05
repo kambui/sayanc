@@ -3,7 +3,7 @@
 let guitarTime=0,guitarCooldown=0,guitarAttackTime=0,guitarSpawnIn=21,strumBag=[];
 const GUITAR_ASSETS=['guitar-run-sheet.png','guitar-attack-sheet.png','guitar-pickup.png','frost-spiral-sheet.png','frost-impact-sheet.png','skeleton-collapse-sheet.png','monster-collapse-sheet.png'];
 for(const name of GUITAR_ASSETS){const img=document.createElement('img');img.src='assets/'+name;}
-function resetGuitar(){guitarTime=0;guitarCooldown=0;guitarAttackTime=0;guitarSpawnIn=21;stage.classList.remove('guitar-flash');$('powerStatus').hidden=true;}
+function resetGuitar(){guitarTime=0;guitarCooldown=0;guitarAttackTime=0;guitarSpawnIn=21;stage.classList.remove('guitar-flash');}
 function flashGuitar(){stage.classList.remove('guitar-flash');void stage.offsetWidth;stage.classList.add('guitar-flash');}
 function collectGuitar(){
  guitarTime=15;guitarCooldown=0;guitarAttackTime=0;
@@ -39,7 +39,6 @@ function tickGuitar(dt){
  guitarTime=Math.max(0,guitarTime-dt);guitarCooldown=Math.max(0,guitarCooldown-dt);guitarAttackTime=Math.max(0,guitarAttackTime-dt);
  if(hadGuitar&&guitarTime===0)flashGuitar();
  guitarSpawnIn-=dt;if(guitarSpawnIn<=0){guitarSpawnIn=spawnGuitar()?24+Math.random()*8:1;}
- $('powerStatus').hidden=guitarTime<=0;$('powerStatus').textContent='GUITAR '+Math.ceil(guitarTime)+'s';
  const target=objects.find(o=>o.enemy&&!o.defeated&&o.x>PX+40&&o.x<W&&o.y+o.h>0&&o.y<497);
  if(guitarTime>0&&guitarCooldown<=0&&target){
   sheetObject('frost',PX+38,y+12,64,64,'frost-spiral-sheet.png',24);
@@ -60,7 +59,7 @@ function defeatEnemy(o){
   n.age=0;n.vx=Math.cos(i/7*Math.PI*2)*125;n.vy=Math.sin(i/7*Math.PI*2)*125-35;
   n.el.style.filter='brightness(0) saturate(100%) invert(79%) sepia(60%) saturate(1100%) hue-rotate(155deg)';
  }
- if(o.kind==='eye')return;
+ if(o.kind==='eye'||o.kind==='bat')return;
  const face=document.createElement('div');face.className='sprite';o.el.remove();o.el=face;stage.appendChild(face);face.style.transform='scaleX(-1)';
  o.deathFrames=o.kind==='skeleton'?16:15;
  face.style.backgroundImage=`url(assets/${o.kind==='skeleton'?'skeleton':'monster'}-collapse-sheet.png)`;
@@ -68,8 +67,12 @@ function defeatEnemy(o){
 }
 function tickDefeated(o,dt,speed){
  o.deathAge+=dt;o.x-=speed*dt;
+ if(o.kind==='bat'){
+  drawBat(o);
+  if(o.deathAge>=1.1){o.el.remove();o.x=-100;}return;
+ }
  if(o.kind==='eye'){
-  o.fallSpeed+=900*dt;o.y+=o.fallSpeed*dt;o.el.style.transform=`rotate(${o.deathAge*240}deg)`;position(o.el,o.x,o.y,o.w,o.h);
+  o.fallSpeed+=900*dt;o.y+=o.fallSpeed*dt;o.el.style.transform=`rotate(${o.deathAge*240}deg)`;drawEnemy(o);
   if(o.y>520){o.el.remove();o.x=-100;}return;
  }
  const index=Math.min(o.deathFrames-1,Math.floor(o.deathAge/.1));
