@@ -271,7 +271,7 @@ function update(dt) {
     }
     if(o.kind!=='eye'&&o.kind!=='bat')o.x -= (speed + (o.enemy && !o.attackRemaining ? ENEMIES[o.kind].walk : 0))*dt;
     if(o.enemy) {
-      if(o.kind==='bat')moveBat(o,dt);
+      if(o.kind==='bat')moveBat(o,dt,speed);
       if(o.kind==='eye')moveEye(o,dt,speed);
       advanceEnemyAttack(o,dt);
       // Attack once as the player reaches the enemy, including a safe overhead jump.
