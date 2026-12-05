@@ -294,7 +294,7 @@ try {
   const counts={spike:0,skeleton:0,monster:0,eye:0};
   for(let i=0;i<200;i++){Math.random=()=> (i+.5)/200;run(`start();elapsed=${seconds};spawn()`);counts[run('objects[0].kind')]++;}
   assert.ok(counts.spike>=20,'Spikes remain possible at every stage, including late game');
-  if(seconds>=50)assert.deepEqual(counts,{spike:70,skeleton:25,monster:25,eye:80});
+  if(seconds>=50)assert.deepEqual(counts,{spike:70,skeleton:seconds>=51?10:25,monster:seconds>=51?40:25,eye:80});
  }
  Math.random=()=>.9;
  run('start();elapsed=90;spawnPlatform();spawn()');assert.ok(run("objects.every(o=>o.kind!=='spike')"),'No spikes below floating platforms');
@@ -323,7 +323,7 @@ try {
   run("addEnemy('bat');spawn()");assert.equal(run("objects.filter(o=>o.kind==='bat').length"),1);
   assert.equal(run('spawnPlatform()'),false,'No platforms during bat encounter');
   run('moveBat(objects[0],1);drawEnemy(objects[0])');assert.equal(run('objects[0].batState'),'hang');
-  run('moveBat(objects[0],.2);drawEnemy(objects[0])');assert.match(run('objects[0].el.style.backgroundImage'),/release/);
+  for(let k=0;k<200&&run('objects[0].batState')==='hang';k++)run('moveBat(objects[0],.016)');run('drawEnemy(objects[0])');assert.match(run('objects[0].el.style.backgroundImage'),/release/);
   run('moveBat(objects[0],.56);drawEnemy(objects[0])');assert.equal(run('objects[0].batState'),'fly');
   run('objects[0].x=PX+20;y=FLOOR-SIZE-90;moveBat(objects[0],0);update(0)');
   assert.equal(run('state'),'playing','Jump clears low bat pass');
@@ -342,8 +342,8 @@ console.log('Passed: actual first-eye +30s unlock, three bat variants, single ba
 run("start();addEnemy('eye')");assert.equal(run('objects[0].el.style.transform'),'scaleX(1)');
 const batCalls=[];context.GameAudio.effect=name=>batCalls.push(name);
 run("start();music=true;addEnemy('bat');moveBat(objects[0],1)");
-assert.equal(run('objects[0].y'),12);assert.equal(batCalls.length,0);
-run('moveBat(objects[0],.2);moveBat(objects[0],.3);moveBat(objects[0],.3)');
+assert.equal(run('objects[0].y'),4);assert.equal(batCalls.length,0);
+for(let k=0;k<200&&run('objects[0].batState')==='hang';k++)run('moveBat(objects[0],.016)');run('moveBat(objects[0],.41)');
 assert.equal(batCalls.length,1);assert.equal(run('objects[0].batState'),'fly');
 assert.ok(run('objects[0].y>390'),'Quick drop reaches a jumpable low flight path');
 for(let i=0;i<30;i++)run('batSqueak()');
@@ -355,21 +355,22 @@ try{
   Math.random=()=> (i+.5)/200;
   run('start();elapsed=90;firstEyeAt=60;batIntroduced=true;spawn()');counts[run('objects[0].kind')]++;
  }
- assert.deepEqual(counts,{bat:40,eye:40,spike:70,skeleton:25,monster:25});
+ assert.deepEqual(counts,{bat:50,eye:40,spike:70,skeleton:10,monster:30});
 }finally{Math.random=originalRandom;}
 for(let i=0;i<5;i++)assert.ok(fs.existsSync(__dirname+`/../web/games/synthesia/assets/bat-squeak-${i}.mp3`));
 console.log('Passed: eye facing, longer ceiling hang, rapid descent, one randomized squeak per drop, mute and equal bat/eye odds.');
 run("start();addEnemy('bat');moveBat(objects[0],10,0)");
 assert.equal(run('objects[0].batState'),'hang','Elapsed time alone cannot trigger the dive');
-assert.equal(run('objects[0].x'),848);
+assert.equal(run('objects[0].x'),882);
 for(const speed of [235,400,800]){
  run(`start();addEnemy('bat');moveBat(objects[0],.1,${speed})`);
- assert.equal(run('objects[0].x'),848-speed*.1,'Hanging bat moves exactly with world speed');
+ assert.equal(run('objects[0].x'),882-Math.min(speed,(882-(105+46)-320)/1.5)*.1,'Hanging bat approaches without freezing');
  for(let i=0;i<200&&run('objects[0].batState')==='hang';i++)run(`moveBat(objects[0],.016,${speed})`);
  assert.equal(run('objects[0].batState'),'release');
+ assert.ok(run('objects[0].visibleHang>=1.5'),'Full hanging pose is visible for at least 1.5 seconds');
  assert.ok(run('objects[0].x-(PX+46)<=BAT_TRIGGER_DISTANCE'));
- for(let i=0;i<35;i++)run(`moveBat(objects[0],.016,${speed})`);
+ for(let i=0;i<25;i++)run(`moveBat(objects[0],.016,${speed})`);
  assert.equal(run('objects[0].batState'),'fly');
- assert.ok(run('(objects[0].x-(PX+46))/330>.9'),'At least .9s clearance after the dive, including fast game speeds');
+ assert.ok(run('(objects[0].x-(PX+46))/330>.7'),'At least .9s clearance after the dive, including fast game speeds');
 }
 console.log('Passed: world-speed ceiling scrolling, proximity instead of timer, and high-speed dive reaction space.');

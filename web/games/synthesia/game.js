@@ -144,14 +144,14 @@ function spawn() {
   if(platformIn<=0 || objects.some(o=>o.kind==='platform'))return;
   if(objects.some(o=>(o.kind==='note'||o.kind==='guitar') && Math.abs(o.x-(W+30))<100))return;
   const choice=Math.random();
-  if(batsUnlocked()&&(!batIntroduced||(choice>=.25&&choice<.45))){
+  if(batsUnlocked()&&(!batIntroduced||(choice>=.20&&choice<.45))){
     if(objects.some(o=>o.enemy||o.kind==='spike'))return;
     addEnemy('bat');return;
   }
-  // Once bats unlock, share the flying-enemy pool equally: eye 20%, bat 20%.
-  // Preserve spikes at 35% and each ground enemy at 12.5%.
-  const enemyShare=elapsed>=50?.25:elapsed>=30?.6:.3;
-  const skeletonShare=elapsed>=50?.125:.3;
+  // After 51s skeletons fall to 5%. Once bats unlock: bat 25%, eye 20%,
+  // red monster 15%, skeleton 5%, spikes 35%.
+  const enemyShare=batsUnlocked()?.20:elapsed>=50?.25:elapsed>=30?.6:.3;
+  const skeletonShare=elapsed>=51?.05:elapsed>=50?.125:.3;
   if(elapsed >= 45 && choice >= enemyShare && choice < (elapsed>=50?.65:.8)) {
     if(objects.some(o=>o.enemy||o.kind==='spike'))return;
     addEnemy('eye');

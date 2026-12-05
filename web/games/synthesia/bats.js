@@ -1,6 +1,6 @@
 let firstEyeAt=null,batIntroduced=false;
 const BAT_FRAMES={hang:8,release:13,fly:8,death:9};
-const BAT_TRIGGER_DISTANCE=430,BAT_DROP=.55;
+const BAT_TRIGGER_DISTANCE=430,BAT_DROP=.4,BAT_VISIBLE_HANG=1.5;
 let lastBatSqueak=-1;
 function batSqueak(){
  const next=(lastBatSqueak+1+Math.floor(Math.random()*4))%5;
@@ -12,7 +12,7 @@ for(let variant=0;variant<3;variant++)for(const sequence of Object.keys(BAT_FRAM
 function resetBats(){firstEyeAt=null;batIntroduced=false;}
 function batsUnlocked(){return firstEyeAt!==null&&elapsed-firstEyeAt>=30;}
 function setupBat(o){
- o.variant=Math.floor(Math.random()*3);o.batAge=0;o.batState='hang';o.phaseAge=0;o.x=W+30;o.y=12;
+ o.variant=Math.floor(Math.random()*3);o.batAge=0;o.batState='hang';o.phaseAge=0;o.visibleHang=0;o.x=W+64;o.y=4;
  const face=document.createElement('div');face.className='sprite';o.el.remove();o.el=face;stage.appendChild(face);
  face.style.backgroundRepeat='no-repeat';batIntroduced=true;
 }
@@ -31,8 +31,13 @@ function moveBat(o,dt,speed=235){
  o.phaseAge+=dt;
  if(o.batState==='hang'){
   // The hanging bat is attached to the scrolling world, not the viewport.
-  o.x-=speed*dt;
-  if(o.x-(PX+46)>BAT_TRIGGER_DISTANCE)return;
+  // Keep the ceiling pose readable even when the world has accelerated.
+  // Ease its approach while the warning is visible, never freeze it in place.
+  const remaining=Math.max(.016,BAT_VISIBLE_HANG-o.visibleHang);
+  const safeSpeed=Math.max(20,(o.x-(PX+46)-320)/remaining);
+  o.x-=Math.min(speed,safeSpeed)*dt;
+  if(o.x+o.w<W)o.visibleHang+=dt;
+  if(o.x-(PX+46)>BAT_TRIGGER_DISTANCE||o.visibleHang<BAT_VISIBLE_HANG)return;
   o.batState='release';o.phaseAge=0;
   if(!o.squeaked){o.squeaked=true;batSqueak();}
   return;
@@ -41,7 +46,7 @@ function moveBat(o,dt,speed=235){
   // Slow horizontal drift during the dive preserves time to react at high speed.
   o.x-=Math.min(speed,180)*dt;
   const t=Math.min(1,o.phaseAge/BAT_DROP);
-  o.y=12+(FLOOR-o.h-4-12)*(t*t*(3-2*t));
+  o.y=4+(FLOOR-o.h-4-4)*(t*t*(3-2*t));
   if(t<1)return;
   o.batState='fly';o.phaseAge=0;return;
  }
