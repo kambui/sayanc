@@ -5,6 +5,7 @@ const elements = new Map();
 const handlers = {};
 function el() { return {classList:{remove(){},add(){}},style:{},value:10,textContent:'',hidden:false,disabled:false,addEventListener(){},setAttribute(){},focus(){},blur(){},remove(){},appendChild(){},pause(){},play(){return Promise.resolve();}}; }
 const context = vm.createContext({GameAudio:{setMusic(){},unlock(){},effect(){},stop(){}},document:{getElementById(id){if(!elements.has(id))elements.set(id,el());return elements.get(id);},createElement:el,addEventListener(name,fn){handlers[name]=fn;},querySelectorAll(){return [];}},window:{addEventListener(){}},localStorage:{getItem(){return null;},setItem(){}},navigator:{},requestAnimationFrame(){},Float32Array,Math});
+vm.runInContext(fs.readFileSync(__dirname+'/../web/games/synthesia/bats.js','utf8'),context);
 vm.runInContext(fs.readFileSync(__dirname+'/../web/games/synthesia/powerup.js','utf8'),context);
 vm.runInContext(fs.readFileSync(__dirname+'/../web/games/synthesia/game.js','utf8'),context);
 const run = code => vm.runInContext(code,context);
@@ -288,3 +289,88 @@ for(const surface of [432,330]) {
 run("start();addEnemy('monster',-40)");let orphanRemoved=0;run('objects[0]').el.remove=()=>orphanRemoved++;
 run('tickGuitarEffects(0,235)');assert.equal(orphanRemoved,1,'Generic offscreen cleanup cannot orphan an enemy sprite');
 console.log('Passed: offscreen defeated sprites and missed enemies leave no orphan DOM artifacts.');
+try {
+ for(const seconds of [0,21,30,45,50,90,300]) {
+  const counts={spike:0,skeleton:0,monster:0,eye:0};
+  for(let i=0;i<200;i++){Math.random=()=> (i+.5)/200;run(`start();elapsed=${seconds};spawn()`);counts[run('objects[0].kind')]++;}
+  assert.ok(counts.spike>=20,'Spikes remain possible at every stage, including late game');
+  if(seconds>=50)assert.deepEqual(counts,{spike:70,skeleton:seconds>=51?10:25,monster:seconds>=51?40:25,eye:80});
+ }
+ Math.random=()=>.9;
+ run('start();elapsed=90;spawnPlatform();spawn()');assert.ok(run("objects.every(o=>o.kind!=='spike')"),'No spikes below floating platforms');
+ run("start();elapsed=90;addEnemy('eye');spawn()");assert.ok(run("objects.every(o=>o.kind!=='spike')"),'Eye encounter retains its safe spacing');
+}finally{Math.random=originalRandom;}
+console.log('Passed: spike chance remains nonzero at all stages, late spike chance is 35%, platform and eye encounter safety preserved.');
+run("start();addEnemy('eye');drawEnemy(objects[0])");
+assert.match(run('objects[0].el.style.backgroundImage'),/eyeball-idle-sheet/);
+assert.equal(run('objects[0].el.style.backgroundSize'),'600% 100%');
+run('objects[0].age=.24;drawEnemy(objects[0])');assert.equal(run('objects[0].el.style.backgroundPosition'),'40% 0','Idle cycles through the six first-row frames');
+run('moveEye(objects[0],1.4,235);drawEnemy(objects[0])');assert.match(run('objects[0].el.style.backgroundImage'),/eyeball-idle-sheet/,'Firing retains idle animation');
+const eyeSize=run('objects[0].el.style.width');run('defeatEnemy(objects[0]);tickGuitarEffects(.1,0)');
+assert.match(run('objects[0].el.style.backgroundImage'),/eyeball-idle-sheet/,'Fall uses same character, not second sequence');
+assert.equal(run('objects[0].el.style.width'),eyeSize,'Death preserves sprite scale');
+console.log('Passed: six-frame eye idle animation remains active during firing and falling death, with unchanged scale.');
+run('start();elapsed=1000');assert.equal(run('batsUnlocked()'),false);
+run("elapsed=60;addEnemy('eye');elapsed=89.99");assert.equal(run('batsUnlocked()'),false);
+run("addEnemy('eye');elapsed=90");assert.equal(run('batsUnlocked()'),true);
+assert.equal(run('firstEyeAt'),60,'Later eyes do not reset the bat unlock');
+run('start()');assert.equal(run('firstEyeAt'),null);
+try {
+ for(let variant=0;variant<3;variant++){
+  Math.random=()=> (variant+.5)/3;
+  run("start();elapsed=90;firstEyeAt=60;spawn()");
+  assert.equal(run('objects[0].kind'),'bat');assert.equal(run('objects[0].variant'),variant);
+  run("addEnemy('bat');spawn()");assert.equal(run("objects.filter(o=>o.kind==='bat').length"),1);
+  assert.equal(run('spawnPlatform()'),false,'No platforms during bat encounter');
+  run('moveBat(objects[0],1);drawEnemy(objects[0])');assert.equal(run('objects[0].batState'),'hang');
+  for(let k=0;k<200&&run('objects[0].batState')==='hang';k++)run('moveBat(objects[0],.016)');run('drawEnemy(objects[0])');assert.match(run('objects[0].el.style.backgroundImage'),/release/);
+  run('moveBat(objects[0],.56);drawEnemy(objects[0])');assert.equal(run('objects[0].batState'),'fly');
+  run('objects[0].x=PX+20;y=FLOOR-SIZE-90;moveBat(objects[0],0);update(0)');
+  assert.equal(run('state'),'playing','Jump clears low bat pass');
+  run('y=FLOOR-SIZE;update(0)');assert.equal(run('state'),'dying','Grounded contact is dangerous');
+  run("start();addEnemy('bat');objects[0].batState='fly';objects[0].x=PX+200;moveBat(objects[0],0);collectGuitar();tickGuitar(0)");
+  assert.ok(run("objects.some(o=>o.kind==='frost')"),'Guitar targets bat');
+  for(let step=0;step<30&&!run('objects[0].defeated');step++)run('tickGuitarEffects(.02,0)');
+  assert.equal(run('objects[0].defeated'),true,'Frost kills bat');
+  run('tickGuitarEffects(.1,0)');assert.match(run('objects[0].el.style.backgroundImage'),new RegExp(`bat-${variant}-death`));
+  run("addEnemy('bat')");assert.equal(run("objects.filter(o=>o.kind==='bat').length"),1,'Death must finish before another bat');
+  run('tickGuitarEffects(1.1,0)');assert.equal(run("objects.some(o=>o.kind==='bat')"),false);
+ }
+}finally{Math.random=originalRandom;}
+for(let variant=0;variant<3;variant++)for(const state of ['hang','release','fly','death'])assert.ok(fs.existsSync(__dirname+`/../web/games/synthesia/assets/bat-${variant}-${state}-sheet.png`));
+console.log('Passed: actual first-eye +30s unlock, three bat variants, single bat, hang/release/fly states, safe jump, grounded collision, guitar hit and one-shot death.');
+run("start();addEnemy('eye')");assert.equal(run('objects[0].el.style.transform'),'scaleX(1)');
+const batCalls=[];context.GameAudio.effect=name=>batCalls.push(name);
+run("start();music=true;addEnemy('bat');moveBat(objects[0],1)");
+assert.equal(run('objects[0].y'),4);assert.equal(batCalls.length,0);
+for(let k=0;k<200&&run('objects[0].batState')==='hang';k++)run('moveBat(objects[0],.016)');run('moveBat(objects[0],.41)');
+assert.equal(batCalls.length,1);assert.equal(run('objects[0].batState'),'fly');
+assert.ok(run('objects[0].y>390'),'Quick drop reaches a jumpable low flight path');
+for(let i=0;i<30;i++)run('batSqueak()');
+assert.ok(batCalls.every((name,i)=>/^bat[0-4]$/.test(name)&&(!i||name!==batCalls[i-1])));
+run('music=false;batSqueak()');assert.equal(batCalls.length,31,'Mute suppresses squeak');
+try{
+ const counts={bat:0,eye:0,spike:0,skeleton:0,monster:0};
+ for(let i=0;i<200;i++){
+  Math.random=()=> (i+.5)/200;
+  run('start();elapsed=90;firstEyeAt=60;batIntroduced=true;spawn()');counts[run('objects[0].kind')]++;
+ }
+ assert.deepEqual(counts,{bat:50,eye:40,spike:70,skeleton:10,monster:30});
+}finally{Math.random=originalRandom;}
+for(let i=0;i<5;i++)assert.ok(fs.existsSync(__dirname+`/../web/games/synthesia/assets/bat-squeak-${i}.mp3`));
+console.log('Passed: eye facing, longer ceiling hang, rapid descent, one randomized squeak per drop, mute and equal bat/eye odds.');
+run("start();addEnemy('bat');moveBat(objects[0],10,0)");
+assert.equal(run('objects[0].batState'),'hang','Elapsed time alone cannot trigger the dive');
+assert.equal(run('objects[0].x'),882);
+for(const speed of [235,400,800]){
+ run(`start();addEnemy('bat');moveBat(objects[0],.1,${speed})`);
+ assert.equal(run('objects[0].x'),882-Math.min(speed,(882-(105+46)-320)/1.5)*.1,'Hanging bat approaches without freezing');
+ for(let i=0;i<200&&run('objects[0].batState')==='hang';i++)run(`moveBat(objects[0],.016,${speed})`);
+ assert.equal(run('objects[0].batState'),'release');
+ assert.ok(run('objects[0].visibleHang>=1.5'),'Full hanging pose is visible for at least 1.5 seconds');
+ assert.ok(run('objects[0].x-(PX+46)<=BAT_TRIGGER_DISTANCE'));
+ for(let i=0;i<25;i++)run(`moveBat(objects[0],.016,${speed})`);
+ assert.equal(run('objects[0].batState'),'fly');
+ assert.ok(run('(objects[0].x-(PX+46))/330>.7'),'At least .9s clearance after the dive, including fast game speeds');
+}
+console.log('Passed: world-speed ceiling scrolling, proximity instead of timer, and high-speed dive reaction space.');
