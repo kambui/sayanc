@@ -300,3 +300,12 @@ try {
  run("start();elapsed=90;addEnemy('eye');spawn()");assert.ok(run("objects.every(o=>o.kind!=='spike')"),'Eye encounter retains its safe spacing');
 }finally{Math.random=originalRandom;}
 console.log('Passed: spike chance remains nonzero at all stages, late spike chance is 35%, platform and eye encounter safety preserved.');
+run("start();addEnemy('eye');drawEnemy(objects[0])");
+assert.match(run('objects[0].el.style.backgroundImage'),/eyeball-idle-sheet/);
+assert.equal(run('objects[0].el.style.backgroundSize'),'600% 100%');
+run('objects[0].age=.24;drawEnemy(objects[0])');assert.equal(run('objects[0].el.style.backgroundPosition'),'40% 0','Idle cycles through the six first-row frames');
+run('moveEye(objects[0],1.4,235);drawEnemy(objects[0])');assert.match(run('objects[0].el.style.backgroundImage'),/eyeball-idle-sheet/,'Firing retains idle animation');
+const eyeSize=run('objects[0].el.style.width');run('defeatEnemy(objects[0]);tickGuitarEffects(.1,0)');
+assert.match(run('objects[0].el.style.backgroundImage'),/eyeball-idle-sheet/,'Fall uses same character, not second sequence');
+assert.equal(run('objects[0].el.style.width'),eyeSize,'Death preserves sprite scale');
+console.log('Passed: six-frame eye idle animation remains active during firing and falling death, with unchanged scale.');

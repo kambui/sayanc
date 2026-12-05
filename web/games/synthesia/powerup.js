@@ -69,7 +69,7 @@ function defeatEnemy(o){
 function tickDefeated(o,dt,speed){
  o.deathAge+=dt;o.x-=speed*dt;
  if(o.kind==='eye'){
-  o.fallSpeed+=900*dt;o.y+=o.fallSpeed*dt;o.el.style.transform=`rotate(${o.deathAge*240}deg)`;position(o.el,o.x,o.y,o.w,o.h);
+  o.fallSpeed+=900*dt;o.y+=o.fallSpeed*dt;o.el.style.transform=`rotate(${o.deathAge*240}deg)`;drawEnemy(o);
   if(o.y>520){o.el.remove();o.x=-100;}return;
  }
  const index=Math.min(o.deathFrames-1,Math.floor(o.deathAge/.1));
