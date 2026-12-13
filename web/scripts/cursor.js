@@ -3,18 +3,15 @@
   const cursor = document.getElementById('cursor');
   const finePointer = window.matchMedia('(any-hover: hover) and (any-pointer: fine)');
   const cursorImage = new Image();
-  let cursorReady = false;
 
   function hideCursor() {
     document.documentElement.classList.remove('custom-cursor-active');
   }
 
-  cursorImage.onload = () => { cursorReady = true; };
-  cursorImage.onerror = () => { cursorReady = false; hideCursor(); };
   cursorImage.src = './images/sayan-c-cursor.gif?ver=1.2.3';
 
   document.addEventListener('pointermove', (event) => {
-    if (!cursor || !cursorReady || !finePointer.matches || event.pointerType !== 'mouse') {
+    if (!cursor || !finePointer.matches || event.pointerType !== 'mouse') {
       hideCursor();
       return;
     }

@@ -26,3 +26,7 @@
   }
 }
 
+/* Keep static page text from showing a blinking insertion caret. */
+body { caret-color: transparent; }
+input, textarea, [contenteditable="true"], [role="textbox"] { caret-color: auto; }
+
